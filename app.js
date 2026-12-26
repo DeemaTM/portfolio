@@ -138,6 +138,7 @@ function showDetail(entry, from) {
     }
   }
   dialog.scrollTop = 0;
+  dispatchEvent(new CustomEvent("projectview", { detail: entry }));
 }
 
 // ---------- the corridor of curtains ----------

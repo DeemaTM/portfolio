@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <!-- This page holds no data and no keys. The database answers only the signed-in owner. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Private dashboard</title>
+  <link rel="icon" href="../favicon.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="owner.css?v=50">
+  <script defer src="../cloud-config.js?v=50"></script>
+  <script defer src="../cloud.js?v=50"></script>
+  <script defer src="owner.js?v=50"></script>
+</head>
+<body>
+  <main class="gate" id="gate">
+    <form id="login" novalidate>
+      <h1>Private dashboard<span>.</span></h1>
+      <p id="gate-text">Sign in with the owner account.</p>
+      <label>Email<input type="email" id="email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+      <p class="error" id="gate-error" role="alert"></p>
+      <button type="submit" id="enter" disabled>Sign in</button>
+      <a href="../">Back to the portfolio</a>
+    </form>
+  </main>
+  <div class="desk" id="desk" hidden>
+    <header>
+      <strong class="brand">D<span>✳</span></strong>
+      <nav id="views" aria-label="Dashboard views"></nav>
+      <div class="side"><span class="live" id="live"></span><button type="button" id="leave">Sign out</button></div>
+    </header>
+    <main>
+      <div class="top"><h1 id="title" tabindex="-1"></h1><div class="filters" id="filters" role="group" aria-label="Date range"></div></div>
+      <p class="error" id="trouble" role="alert" hidden></p>
+      <div id="view"></div>
+      <footer><label><input type="checkbox" id="skip-me"> Don't count my own visits from this browser</label><p id="zone"></p></footer>
+    </main>
+  </div>
+  <div class="tip" id="tip" hidden></div>
+</body>
+</html>

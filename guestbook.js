@@ -24,7 +24,7 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, calm.matches ? 0 : ms));
 
   async function open() {
-    if (isOpen || busy) return; busy = true; const b = home.getBoundingClientRect(); isOpen = true; box.showModal(); stage.append(machine); machine.classList.remove("moving"); put(far(b)); machine.offsetWidth; machine.classList.add("moving", "lit"); box.classList.add("on");
+    if (isOpen || busy) return; busy = true; const b = home.getBoundingClientRect(); isOpen = true; began = performance.now(); dispatchEvent(new Event("guestbookopen")); box.showModal(); stage.append(machine); machine.classList.remove("moving"); put(far(b)); machine.offsetWidth; machine.classList.add("moving", "lit"); box.classList.add("on");
     window.sound?.glass(.5, .5, .2); window.world.touch(b.left + b.width / 2, b.top + b.height / 2, .9, "guestbook"); fit(); $("guest-close").focus({ preventScroll: true });
     if (!friend && window.companionActs) { friend = window.companionActs.svg.cloneNode(true); friend.querySelector(".hit")?.remove(); friend.querySelector(".c-bubble")?.remove(); friend.setAttribute("aria-hidden", "true"); friend.classList.add("guest-friend"); stage.append(friend); }
     await wait(620); if (!isOpen) return; machine.classList.add("writing"); await wait(420); machine.classList.remove("moving"); if (matchMedia("(hover: hover)").matches && !done.classList.contains("on")) message.focus({ preventScroll: true }); busy = false;
@@ -76,14 +76,36 @@
     [...keys.children].forEach((row, r) => [...row.children].forEach((k, i) => setTimeout(() => { k.classList.add("down"); setTimeout(() => k.classList.remove("down"), 160); }, 120 + i * 42 + r * 30)));
     friend?.classList.add("is-happy"); setTimeout(() => friend?.classList.remove("is-happy"), 3600);
   }
+  // Hand a note to the shared guestbook. Returns "sent", "local" (nothing to send to), "down", or why it was refused.
+  let began = 0; const retry = $("guest-retry"); let pending = null;
+  async function deliver(note) {
+    if (!window.cloud.ready) return "local";
+    try { const r = await window.cloud.rpc("leave_note", { p_message: note.message, p_name: note.name, p_topic: note.topic, p_lang: note.lang, p_website: form.elements.website.value, p_took: Math.round(Math.min(9e6, performance.now() - began)) }); return r?.ok ? "sent" : ui.refused[r?.reason] ? r.reason : "down"; } catch { return "down"; }
+  }
+  function report(note, how, kept) {
+    status.textContent = how === "sent" ? ui.sent : !kept ? ui.notKept : how === "down" ? ui.down : ui.refused[how] || ui.kept; mail.hidden = how === "sent"; retry.hidden = how === "sent" || how === "local"; pending = how === "sent" ? null : note; if (how === "sent") dispatchEvent(new Event("guestbooksent"));
+  }
   form.addEventListener("submit", async (e) => {
-    e.preventDefault(); const text = message.value.trim(); if (!text) { error.textContent = ui.empty; message.focus(); return; }
-    const note = { name: name.value.trim(), topic: topic(), message: text, lang: window.i18n.lang, at: new Date().toISOString() }, url = window.guestbookEndpoint; let sent = false, kept;
-    if (/^https:\/\//.test(url || "")) { $("guest-send").disabled = true; try { sent = (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(note), signal: AbortSignal.timeout(12000) })).ok; } catch {} $("guest-send").disabled = false; }
-    kept = write([note, ...read()].slice(0, 30)); $("guest-thanks").textContent = note.name ? ui.thanksName.replace("{name}", note.name) : ui.thanks; status.textContent = sent ? ui.delivered : kept ? ui.kept : ui.notKept; mail.hidden = sent; mailTo(note); pages();
-    celebrate(text); form.classList.add("gone"); form.inert = true; done.classList.add("on"); done.inert = false; form.reset(); done.focus({ preventScroll: true });
+    e.preventDefault(); if ($("guest-send").disabled) return; const text = message.value.trim(); if (!text) { error.textContent = ui.empty; message.focus(); return; }
+    const note = { name: name.value.trim(), topic: topic(), message: text, lang: window.i18n.lang, at: new Date().toISOString() }; $("guest-send").disabled = true; machine.classList.add("sending"); const how = await deliver(note); $("guest-send").disabled = false; machine.classList.remove("sending");
+    if (ui.refused[how]) { error.textContent = ui.refused[how]; message.focus({ preventScroll: true }); return; } // the words stay on the screen
+    note.sent = how === "sent"; const kept = write([note, ...read()].slice(0, 30)); $("guest-thanks").textContent = how === "down" ? "" : note.name ? ui.thanksName.replace("{name}", note.name) : ui.thanks; mailTo(note); report(note, how, kept); pages();
+    if (how !== "down") celebrate(text); form.classList.add("gone"); form.inert = true; done.classList.add("on"); done.inert = false; form.reset(); done.focus({ preventScroll: true });
   });
-  $("guest-again").addEventListener("click", () => { done.classList.remove("on"); done.inert = true; form.classList.remove("gone"); form.inert = false; message.focus({ preventScroll: true }); });
+  retry.addEventListener("click", async () => {
+    if (!pending || retry.disabled) return; const note = pending; retry.disabled = true; const how = await deliver(note); retry.disabled = false; const mine = read().map((n) => n.at === note.at ? { ...n, sent: how === "sent" } : n); report(note, how, write(mine)); if (how === "sent") { $("guest-thanks").textContent = note.name ? ui.thanksName.replace("{name}", note.name) : ui.thanks; celebrate(note.message); } pages();
+  });
+
+  // ---------- notes from everyone, once approved ----------
+  const wall = $("wall"), wallList = $("wall-list"), more = $("wall-more"); let shared = [], shown = 6;
+  const day = new Intl.DateTimeFormat(rtl ? "ar" : "en", { day: "numeric", month: "long", year: "numeric" });
+  function paint() {
+    wallList.replaceChildren(...shared.slice(0, shown).map((n) => { const li = document.createElement("li"), p = document.createElement("p"), small = document.createElement("small"), who = document.createElement("bdi"); p.textContent = n.message; p.dir = "auto"; who.textContent = n.name; if (n.name) small.append(who, " · "); small.append(topicName(n.topic) + " · " + day.format(new Date(n.created_at))); li.append(p, small); return li; })); more.hidden = shared.length <= shown;
+  }
+  async function gather() { try { const r = await window.cloud.rpc("approved_notes", { p_limit: 60 }); shared = Array.isArray(r) ? r : []; $("wall-error").hidden = true; wall.hidden = !shared.length; paint(); } catch { wall.hidden = false; $("wall-error").hidden = false; } }
+  more.addEventListener("click", () => { shown += 12; paint(); }); $("wall-retry").addEventListener("click", gather);
+  if (window.cloud.ready) new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); gather(); } }, { rootMargin: "900px" }).observe($("guestbook"));
+  $("guest-again").addEventListener("click", () => { began = performance.now(); done.classList.remove("on"); done.inert = true; form.classList.remove("gone"); form.inert = false; message.focus({ preventScroll: true }); });
   const hush = $("guest-sound"), label = () => { const on = window.sound?.keysOn; hush.setAttribute("aria-pressed", !!on); }; hush.addEventListener("click", () => { window.sound?.setKeys(!window.sound.keysOn); label(); }); addEventListener("soundchange", label); label();
   done.inert = true; addEventListener("resize", fit); new ResizeObserver(() => { if (!isOpen && !busy) fit(); }).observe(home); fit(); machine.classList.add("ready");
   window.guestbook = { open, shut };

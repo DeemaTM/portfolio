@@ -49,8 +49,10 @@
   <script defer src="companion.js?v=50"></script>
   <script defer src="hardware.js?v=50"></script>
   <script defer src="audio.js?v=50"></script>
-  <script defer src="guestbook-config.js?v=50"></script>
+  <script defer src="cloud-config.js?v=50"></script>
+  <script defer src="cloud.js?v=50"></script>
   <script defer src="guestbook.js?v=50"></script>
+  <script defer src="stats.js?v=50"></script>
 </head>
 <body>
   <canvas class="field" id="field" aria-hidden="true"></canvas>
@@ -129,7 +131,7 @@
 
     <section class="guestbook" id="guestbook" aria-labelledby="guest-title">
       <div class="shell guest-in">
-        <div class="guest-text"><h2 id="guest-title" data-glyph data-i18n-html="guestTitle">Guestbook<span>.</span></h2><p class="lede" data-i18n="guestSub">Tell me what you think of the work, the site, or just say hello.</p><button class="button" id="guest-open" type="button" aria-haspopup="dialog" data-i18n="guestOpen">Write a note</button></div>
+        <div class="guest-text"><h2 id="guest-title" data-glyph data-i18n-html="guestTitle">Guestbook<span>.</span></h2><p class="lede" data-i18n="guestSub">Tell me what you think of the work, the site, or just say hello.</p><button class="button" id="guest-open" type="button" aria-haspopup="dialog" data-i18n="guestOpen">Write a note</button><p class="guest-rule" data-cloud hidden><span data-i18n="guestRule">I read every note before it appears here.</span> <button class="privacy-open" type="button" data-i18n="privacy">Privacy</button></p></div>
         <div class="guest-home" id="guest-home">
           <div class="machine" id="machine">
             <img id="hero-computer" src="assets/guestbook-computer.webp" alt="Translucent lilac retro computer lit in teal" data-i18n-alt="heroAlt" loading="lazy" width="950" height="905">
@@ -139,15 +141,16 @@
                 <input id="guest-name" name="name" maxlength="60" autocomplete="given-name" placeholder="Name (optional)" aria-label="Name (optional)" dir="auto">
                 <fieldset><legend class="sr" data-i18n="guestTopic">About</legend><label><input type="radio" name="topic" value="deema"><span data-i18n="topicDeema">About Deema</span></label><label><input type="radio" name="topic" value="site"><span data-i18n="topicSite">About the website</span></label><label><input type="radio" name="topic" value="projects"><span data-i18n="topicProjects">About my projects</span></label><label><input type="radio" name="topic" value="general" checked><span data-i18n="topicGeneral">General message</span></label></fieldset>
                 <textarea id="guest-message" name="message" maxlength="600" required placeholder="Message" aria-label="Message" aria-describedby="guest-error" dir="auto"></textarea>
-                <div class="guest-row"><p id="guest-error" role="alert"></p><button id="guest-send" type="submit" data-i18n="guestSend">Leave the note</button></div>
+                <div class="guest-row"><input id="guest-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><p id="guest-error" role="alert"></p><button id="guest-send" type="submit" data-i18n="guestSend">Leave the note</button></div>
               </form>
-              <div class="guest-done" id="guest-done" tabindex="-1" role="status"><strong id="guest-thanks"></strong><p id="guest-status"></p><div class="guest-row"><a id="guest-mail" data-i18n="guestMail">Send by email</a><button id="guest-again" type="button" data-i18n="guestAgain">Write another</button></div><h3 data-i18n="guestPages">Saved in this browser</h3><ul id="guest-list"></ul></div>
+              <div class="guest-done" id="guest-done" tabindex="-1" role="status"><strong id="guest-thanks"></strong><p id="guest-status"></p><div class="guest-row"><button id="guest-retry" type="button" data-i18n="guestRetry" hidden>Try again</button><a id="guest-mail" data-i18n="guestMail">Send by email</a><button id="guest-again" type="button" data-i18n="guestAgain">Write another</button></div><h3 data-i18n="guestPages">Saved in this browser</h3><ul id="guest-list"></ul></div>
               <span class="glass" aria-hidden="true"></span>
             </div>
             <div class="keys" id="keys" dir="ltr" aria-hidden="true"></div>
           </div>
         </div>
       </div>
+      <div class="shell wall" id="wall" hidden><h3 data-i18n="wallTitle">Notes from visitors</h3><p id="wall-error" role="status" hidden><span data-i18n="wallDown">The shared notes can't be loaded right now.</span> <button type="button" id="wall-retry" data-i18n="guestRetry">Try again</button></p><ul id="wall-list"></ul><button class="button secondary" id="wall-more" type="button" data-i18n="wallMore" hidden>Show more</button></div>
     </section>
 
     <section class="contact" id="contact" aria-labelledby="contact-title">
@@ -156,7 +159,7 @@
         <canvas class="scene" data-scene="robot" aria-hidden="true"></canvas>
         <div class="contact-links"><div id="contact-methods"></div><div class="contact-actions" id="contact-actions"></div></div>
       </div>
-      <footer class="shell"><span>© <span id="year"></span> <span data-i18n="footerName">Deema Almanea</span></span><a href="#top" data-i18n="backTop">Back to top ↑</a></footer>
+      <footer class="shell"><span>© <span id="year"></span> <span data-i18n="footerName">Deema Almanea</span></span><a href="#top" data-i18n="backTop">Back to top ↑</a><button class="privacy-open" type="button" data-cloud data-i18n="privacy" hidden>Privacy</button></footer>
     </section>
   </main>
 
@@ -187,6 +190,7 @@
   </dialog>
 
 
+  <dialog id="privacy" class="privacy" aria-labelledby="privacy-title"><div class="privacy-in"><h2 id="privacy-title" data-i18n="privacy">Privacy</h2><p data-i18n="privacyStats"></p><p data-i18n="privacyNever"></p><p data-i18n="privacyNotes"></p><label><input type="checkbox" id="privacy-count"><span data-i18n="privacyCount">Count my visits</span></label><button class="button privacy-close" type="button" data-i18n="privacyClose">Close</button></div></dialog>
   <dialog id="guest" class="guest" aria-labelledby="guest-title">
     <div class="guest-stage" id="guest-stage"></div>
     <div class="guest-bar"><button class="player-fx" id="guest-sound" type="button" aria-pressed="true" data-i18n="keySound">Keys</button><button id="guest-close" type="button" aria-label="Close the guestbook" data-i18n-aria="guestClose">×</button></div>
