@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Deema Almanea’s portfolio of XR, creative work, and hardware experiments.">
-  <meta name="theme-color" content="#101013">
+  <meta name="theme-color" content="#100F16">
   <title>Deema Almanea — Portfolio</title>
   <script>
     // Arabic version: ?lang=ar. Set direction early so the page never flashes in the wrong layout.
@@ -14,6 +14,10 @@
       document.write('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">');
     }
   </script>
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap">
   <link rel="canonical" href="https://deematm.github.io/portfolio/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -30,69 +34,123 @@
   <meta name="twitter:title" content="Deema Almanea — Portfolio">
   <meta name="twitter:description" content="XR / VR developer and AI agent developer. VR games, AR experiences, Arabic NLP, and hardware experiments.">
   <meta name="twitter:image" content="https://deematm.github.io/portfolio/assets/og-image.jpg">
-  <link rel="stylesheet" href="styles.css?v=11">
-  <script defer src="content.js?v=11"></script>
-  <script defer src="content.ar.js?v=11"></script>
-  <script defer src="i18n.js?v=11"></script>
-  <script defer src="app.js?v=11"></script>
-  <script defer src="companion.js?v=11"></script>
+  <link rel="stylesheet" href="styles.css?v=27">
+  <script defer src="content.js?v=27"></script>
+  <script defer src="content.ar.js?v=27"></script>
+  <script defer src="i18n.js?v=27"></script>
+  <script defer src="ascii.js?v=27"></script>
+  <script defer src="app.js?v=27"></script>
+  <script defer src="hero.js?v=27"></script>
+  <script defer src="lab.js?v=27"></script>
+  <script defer src="terminal.js?v=27"></script>
+  <script defer src="companion.js?v=27"></script>
 </head>
 <body>
+  <canvas class="field" id="field" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#work" data-i18n="skip">Skip to work</a>
-  <header class="site-header shell" id="top">
+
+  <header class="site-header" id="site-header">
     <a class="brand" href="#top" dir="ltr" aria-label="Deema Almanea home" data-i18n-aria="brand">D<span>✳</span></a>
-    <nav aria-label="Main navigation" data-i18n-aria="nav">
-      <a href="#work" data-i18n="navWork">Work</a><a href="#archive" data-i18n="navArchive">Archive</a><a href="#about" data-i18n="navAbout">About</a><a href="#lab" data-i18n="navLab">Lab</a>
+    <button class="menu-button" id="menu-button" type="button" aria-expanded="false" aria-controls="site-nav"><span id="menu-label" data-i18n="menu">Menu</span><i aria-hidden="true"></i></button>
+    <nav id="site-nav" aria-label="Main navigation" data-i18n-aria="nav">
+      <a href="#work" data-i18n="navWork">Work</a>
+      <a href="#archive" data-i18n="navArchive">Archive</a>
+      <a href="#about" data-i18n="navAbout">About</a>
+      <a href="#lab" data-i18n="navLab">Lab</a>
+      <a href="#contact" data-i18n="navContact">Contact</a>
     </nav>
-    <a class="contact-link lang-toggle" id="lang-toggle" href="?lang=ar" lang="ar" hreflang="ar">عربي</a>
+    <a class="lang-toggle" id="lang-toggle" href="?lang=ar" lang="ar" hreflang="ar">عربي</a>
+    <span class="progress" aria-hidden="true"></span>
   </header>
+
+  <!-- The track the character rides down the page (wide screens only) -->
+  <div class="rail" id="rail" aria-hidden="true"></div>
+
   <main>
-    <section class="hero shell" aria-labelledby="hero-name">
-      <div class="hero-top"><span><i></i> <span data-i18n="heroTop1">PERSONAL PORTFOLIO</span></span><span data-i18n="heroTop2">AI / XR / CREATIVE TECH</span></div>
-      <div class="hero-stage" id="hero-stage">
-        <div class="hero-grid" aria-hidden="true"></div>
-        <span class="marker marker-left" aria-hidden="true">+</span><span class="marker marker-right" aria-hidden="true">+</span>
-        <h1 id="hero-name"><span data-i18n="heroFirst">DEEMA</span><span data-i18n="heroLast">ALMANEA</span></h1>
-        <div class="computer" id="computer"><img alt="Lilac retro CRT computer with an acid-green pixel star on its screen" data-i18n-alt="heroAlt"></div>
-      </div>
-      <div class="hero-bottom">
-        <p id="hero-intro"></p>
-        <a href="#work" class="button"><span data-i18n="explore">Explore work</span> <span aria-hidden="true">↓</span></a>
+    <section class="hero" id="top" aria-labelledby="hero-name">
+      <canvas id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="shell hero-in">
+        <div class="hero-top late"><span data-i18n="heroTop1">PERSONAL PORTFOLIO</span><span data-i18n="heroTop2">AI / XR / CREATIVE TECH</span></div>
+        <h1 id="hero-name"><span data-i18n="heroFirst">DEEMA</span> <span data-i18n="heroLast">ALMANEA</span></h1>
+        <div class="hero-bottom late">
+          <p class="roles"><span data-i18n="role1">AI STUDENT</span><i aria-hidden="true">/</i><span data-i18n="role2">XR DEVELOPER</span><i aria-hidden="true">/</i><span data-i18n="role3">CREATIVE TECHNOLOGIST</span></p>
+          <p id="hero-intro"></p>
+          <a href="#work" class="button"><span data-i18n="explore">Explore work</span> <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
     </section>
-    <section class="section shell" id="work" aria-labelledby="work-title">
-      <div class="section-head"><div><p class="eyebrow" data-i18n="workEyebrow">PORTFOLIO / TECHNICAL PROJECTS</p><h2 id="work-title" data-i18n-html="workTitle">Selected work<span>.</span></h2></div><p data-i18n="workSub">XR games, Arabic NLP, and software projects.</p></div>
-      <div class="project-grid" id="project-grid"></div>
-    </section>
-    <section class="archive section" id="archive" aria-labelledby="archive-title">
+
+    <section class="section work" id="work" aria-labelledby="work-title">
       <div class="shell">
-        <div class="section-head"><div><p class="eyebrow" data-i18n="archiveEyebrow">WEB / LOCALIZATION</p><h2 id="archive-title" data-i18n-html="archiveTitle">Creative archive<span>.</span></h2></div></div>
+        <div class="section-head"><p class="eyebrow" data-i18n="workEyebrow">PORTFOLIO / TECHNICAL PROJECTS</p><h2 id="work-title" data-i18n-html="workTitle">Selected work<span>.</span></h2><p class="lede" data-i18n="workSub">XR games, Arabic NLP, and software projects.</p></div>
+        <div class="gallery" id="project-grid"></div>
+      </div>
+    </section>
+
+    <section class="section archive panel" id="archive" aria-labelledby="archive-title">
+      <canvas class="dissolve" aria-hidden="true"></canvas>
+      <div class="shell">
+        <div class="section-head"><p class="eyebrow" data-i18n="archiveEyebrow">WEB / LOCALIZATION</p><h2 id="archive-title" data-i18n-html="archiveTitle">Creative archive<span>.</span></h2></div>
         <div class="filters" id="filters" role="group" aria-label="Filter the creative archive" data-i18n-aria="filters"></div>
         <div class="archive-grid" id="archive-grid"></div>
       </div>
     </section>
-    <section class="section shell about" id="about" aria-labelledby="about-title">
-      <div><p class="eyebrow" data-i18n="aboutEyebrow">ABOUT</p><h2 id="about-title" data-i18n-html="aboutTitle">Hi, I’m<br>Deema<span>.</span></h2><p id="bio"></p></div>
-      <div class="id-desk" id="id-desk">
-        <div class="id-card" id="id-card"><div class="id-top"><span data-i18n="profile">PROFILE</span><span>✳</span></div><div id="portrait" class="portrait" aria-hidden="true"></div><div class="id-bottom"><strong class="id-name" dir="ltr">DeemA</strong><span id="id-role"></span></div></div>
+
+    <section class="section about" id="about" aria-labelledby="about-title">
+      <canvas class="dissolve flip" aria-hidden="true"></canvas>
+      <div class="shell about-grid">
+        <div class="about-title"><p class="eyebrow" data-i18n="aboutEyebrow">ABOUT</p><h2 id="about-title" data-i18n-html="aboutTitle">Hi, I’m<br>Deema<span>.</span></h2></div>
+        <div class="id-desk" id="id-desk">
+          <div class="id-card" id="id-card"><div class="id-top"><span data-i18n="profile">PROFILE</span><span>✳</span></div><div id="portrait" class="portrait" aria-hidden="true"></div><div class="id-bottom"><strong class="id-name" dir="ltr">DeemA</strong><span id="id-role"></span></div></div>
+        </div>
+        <p class="bio" id="bio"></p>
+        <div class="about-side"><canvas class="scene" data-scene="eye" aria-hidden="true"></canvas><dl class="facts" id="facts"></dl></div>
       </div>
     </section>
-    <section class="lab section" id="lab" aria-labelledby="lab-title">
-      <div class="shell lab-grid">
-        <div><p class="eyebrow" data-i18n="labEyebrow">ELECTRONICS / AI</p><h2 id="lab-title" data-i18n-html="labTitle">Hardware lab<span>.</span></h2><p id="lab-intro"></p><div id="lab-topics"></div></div>
-        <div class="lab-art artwork" id="lab-art"></div>
+
+    <section class="section lab panel" id="lab" aria-labelledby="lab-title">
+      <canvas class="dissolve" aria-hidden="true"></canvas>
+      <div class="shell">
+        <div class="lab-grid">
+          <div><p class="eyebrow" data-i18n="labEyebrow">ELECTRONICS / AI</p><h2 id="lab-title" data-i18n-html="labTitle">Hardware lab<span>.</span></h2><p class="lede" id="lab-intro"></p><div id="lab-topics"></div></div>
+          <div class="lab-art artwork" id="lab-art"></div>
+        </div>
+        <div class="playground" id="playground">
+          <div class="playground-head"><h3 data-i18n="playTitle">Playground</h3><p data-i18n="playSub">Four small experiments, drawn live in your browser.</p></div>
+          <div class="play-tabs" id="play-tabs" role="tablist" aria-label="Experiments" data-i18n-aria="playTitle"></div>
+          <div class="play-stage" id="play-panel" role="tabpanel" tabindex="0"><canvas id="play-canvas"></canvas></div>
+          <div class="play-bar"><p id="play-note"></p><div class="play-controls" id="play-controls"></div></div>
+        </div>
+        <button class="crt" id="crt" type="button"><img id="hero-computer" alt="Lilac retro CRT computer with an acid-green pixel star on its screen" data-i18n-alt="heroAlt" loading="lazy" width="950" height="1100"><span class="crt-text"><strong data-i18n="crtTitle">This one still boots.</strong><span data-i18n="crtText">Click the computer, or type help anywhere on the page.</span></span></button>
       </div>
     </section>
-    <section class="section shell contact" id="contact" aria-labelledby="contact-title">
-      <p class="eyebrow" data-i18n="contactEyebrow">CONTACT</p><h2 id="contact-title" data-i18n-html="contactTitle">Let’s connect<span>.</span></h2><p id="contact-copy"></p>
-      <div id="contact-methods"></div><div class="contact-actions" id="contact-actions"></div>
+
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <canvas class="dissolve flip" aria-hidden="true"></canvas>
+      <div class="shell contact-grid">
+        <div><p class="eyebrow" data-i18n="contactEyebrow">CONTACT</p><h2 id="contact-title" data-i18n-html="contactTitle">Let’s connect<span>.</span></h2><p class="lede" id="contact-copy"></p></div>
+        <canvas class="scene" data-scene="robot" aria-hidden="true"></canvas>
+        <div class="contact-links"><div id="contact-methods"></div><div class="contact-actions" id="contact-actions"></div></div>
+      </div>
     </section>
   </main>
-  <footer class="shell"><span>© <span id="year"></span> <span data-i18n="footerName">Deema Almanea</span></span><a href="#top" data-i18n="backTop">Back to top ↑</a></footer>
+
+  <footer class="shell"><span>© <span id="year"></span> <span data-i18n="footerName">Deema Almanea</span></span><button class="prompt" id="footer-prompt" type="button" dir="ltr" aria-label="Open terminal" data-i18n-aria="termOpen">&gt;_</button><a href="#top" data-i18n="backTop">Back to top ↑</a></footer>
+
   <div class="companion" id="companion" aria-hidden="true" hidden></div>
-  <dialog id="detail" aria-labelledby="detail-title">
+  <div class="cursor-ring" id="cursor-ring" aria-hidden="true"></div>
+
+  <dialog id="detail" class="exhibit" aria-labelledby="detail-title">
     <div class="window-bar"><span data-i18n="detailBar">PORTFOLIO / PROJECT DETAIL</span><form method="dialog"><button aria-label="Close project" data-i18n-aria="close">×</button></form></div>
     <div class="detail-body" id="detail-body"></div>
+  </dialog>
+
+  <dialog id="terminal" class="terminal" aria-label="Terminal" data-i18n-aria="termTitle">
+    <canvas id="term-rain" aria-hidden="true"></canvas>
+    <div class="window-bar"><span dir="ltr">deema@portfolio</span><form method="dialog"><button aria-label="Close terminal" data-i18n-aria="termClose">×</button></form></div>
+    <div class="term-log" id="term-log" role="log" aria-live="polite"></div>
+    <form class="term-line" id="term-form" dir="ltr"><label for="term-input" aria-hidden="true">~ $</label><input id="term-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" data-i18n-aria="termInput"></form>
   </dialog>
 </body>
 </html>

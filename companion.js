@@ -294,64 +294,86 @@
   }
   function stop() { running = false; }
 
-  // ---------- placement (scrolls down the page and docks into the About card) ----------
+  // ---------- placement ----------
+  // Wide screens: she rides the track at the edge of the page, which the layout
+  // keeps free of content. Smaller screens: she keeps to a bottom corner and
+  // tucks behind the edge when she would cover something. In About she steps
+  // into the profile card, then returns to her place.
   let placeFrame = 0;
   const CARD_ANGLE = -8; // matches .id-card rotate(-8deg) in styles.css
+  const wide = matchMedia("(min-width: 861px)");
+  const smooth = (v) => { const p = Math.min(1, Math.max(0, v)); return p * p * (3 - 2 * p); };
+  let tuck = 0, tuckTo = 0, tuckTimer = 0;
+
   function placeCompanion() {
     placeFrame = 0;
-    if (reducedMotion.matches) return;
-    const target = portrait.getBoundingClientRect();
-    const viewHeight = window.innerHeight;
-    const viewWidth = document.documentElement.clientWidth;
-    const progress = Math.min(1, Math.max(0, (viewHeight * .91 - target.top) / (viewHeight * .34)));
-    const dock = progress * progress * (3 - 2 * progress);
-    const travelWidth = Math.max(78, Math.min(160, viewWidth * .13));
+    const still = reducedMotion.matches, rtl = document.documentElement.dir === "rtl";
+    const target = portrait.getBoundingClientRect(), viewHeight = innerHeight, viewWidth = document.documentElement.clientWidth;
+    let dock = smooth((viewHeight * .86 - target.top) / (viewHeight * .3)) * smooth((target.bottom - viewHeight * .1) / (viewHeight * .22));
+    if (still) dock = dock > .5 ? 1 : 0;
+
     // Docked: as tall as the frame, standing at its bottom centre, tilted with the card.
-    // The portrait sits inside the rotated card, so work in its own (unrotated) size
-    // and rotate the offset around its centre.
     const frameW = portrait.offsetWidth, frameH = portrait.offsetHeight;
-    const dockH = Math.min(frameH * 1.02, frameW * .95 * RATIO);
-    const dockWidth = dockH / RATIO;
-    const localX = -dockWidth * (15 / 220); // character centre is x=125 of the 220-wide drawing
-    const localY = frameH / 2 - dockH / 2 + dockH * .035; // feet just above the frame's bottom edge
-    const a = CARD_ANGLE * Math.PI / 180;
-    const dockCX = target.left + target.width / 2 + localX * Math.cos(a) - localY * Math.sin(a);
-    const dockCY = target.top + target.height / 2 + localX * Math.sin(a) + localY * Math.cos(a);
-    const dockX = dockCX - dockWidth / 2;
-    const dockY = dockCY - dockH / 2;
-    const width = travelWidth + (dockWidth - travelWidth) * dock;
-    const edge = Math.max(8, viewWidth * .02);
-    const cornerX = document.documentElement.dir === "rtl" ? edge : viewWidth - travelWidth - edge;
-    const approachScroll = Math.max(1, window.scrollY + target.top - viewHeight * .91);
-    const descent = Math.min(1, window.scrollY / approachScroll);
-    const startY = Math.min(84, viewHeight * .14);
-    const lastY = Math.max(startY, viewHeight - travelWidth * RATIO - 20);
-    const cornerY = startY + (lastY - startY) * descent;
-    const x = cornerX + (dockX - cornerX) * dock;
-    const y = cornerY + (dockY - cornerY) * dock;
+    const dockH = Math.min(frameH * 1.02, frameW * .95 * RATIO), dockWidth = dockH / RATIO;
+    const localX = -dockWidth * (15 / 220), localY = frameH / 2 - dockH / 2 + dockH * .035, a = CARD_ANGLE * Math.PI / 180;
+    const dockX = target.left + target.width / 2 + localX * Math.cos(a) - localY * Math.sin(a) - dockWidth / 2;
+    const dockY = target.top + target.height / 2 + localX * Math.sin(a) + localY * Math.cos(a) - dockH / 2;
+
+    const travelWidth = wide.matches ? (viewWidth < 1085 ? 90 : 112) : Math.max(66, Math.min(96, viewWidth * .18));
+    const max = document.documentElement.scrollHeight - viewHeight, progress = max > 0 ? Math.min(1, scrollY / max) : 0;
+    let homeX, homeY;
+    if (wide.matches) {
+      const lane = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lane")) || 148;
+      homeX = rtl ? (lane - travelWidth) / 2 : viewWidth - lane + (lane - travelWidth) / 2;
+      const top = 84, bottom = viewHeight - travelWidth * RATIO - 18;
+      homeY = top + (bottom - top) * progress;
+    } else {
+      const hide = travelWidth * .5 * tuck;
+      homeX = rtl ? 4 - hide : viewWidth - travelWidth - 4 + hide;
+      homeY = viewHeight - travelWidth * RATIO - 12;
+    }
+    const lift = Math.sin(dock * Math.PI) * 26, width = travelWidth + (dockWidth - travelWidth) * dock;
     companion.style.width = width + "px";
-    companion.style.transform = "translate3d(" + x + "px," + y + "px,0) rotate(" + (CARD_ANGLE * dock) + "deg)";
-    companion.style.setProperty("--peek", "0%");
-    companion.dataset.pose = dock > .93 ? "peek" : window.scrollY < 45 ? "idle" : "travel";
+    companion.style.transform = "translate3d(" + (homeX + (dockX - homeX) * dock) + "px," + (homeY + (dockY - homeY) * dock - lift) + "px,0) rotate(" + (CARD_ANGLE * dock) + "deg)";
+    companion.dataset.pose = dock > .93 ? "peek" : scrollY < 45 ? "idle" : "travel";
+    companion.dataset.docked = dock > .5;
   }
   const schedule = () => { if (!placeFrame) placeFrame = requestAnimationFrame(placeCompanion); };
 
+  // Small screens: look at what is underneath her; step back if it matters.
+  function checkUnder() {
+    if (wide.matches || companion.dataset.docked === "true") { tuckTo = 0; return easeTuck(); }
+    const page = document.documentElement.clientWidth, w = Math.max(66, Math.min(96, page * .18)), rtl = document.documentElement.dir === "rtl";
+    const solid = "a,button.button,.card-frame,.artwork,p,h1,h2,h3,summary,dl,input,.card-caption,.play-stage,.play-bar,.id-card";
+    const covers = [.25, .7].some((k) => [.25, .55, .85].some((f) => document.elementsFromPoint(rtl ? 4 + w * k : page - 4 - w * k, innerHeight - 12 - w * RATIO * (1 - f)).some((n) => !companion.contains(n) && n.closest(solid))));
+    tuckTo = covers ? 1 : 0; easeTuck();
+  }
+  let tuckFrame = 0;
+  function easeTuck() {
+    if (tuckFrame) return;
+    const step = () => { tuck += (tuckTo - tuck) * (reducedMotion.matches ? 1 : .16); placeCompanion(); tuckFrame = Math.abs(tuckTo - tuck) > .01 ? requestAnimationFrame(step) : 0; if (!tuckFrame) tuck = tuckTo; };
+    tuckFrame = requestAnimationFrame(step);
+  }
+  addEventListener("scroll", () => { clearTimeout(tuckTimer); tuckTimer = setTimeout(checkUnder, 140); }, { passive: true });
+
   function syncMotion() {
+    companion.classList.toggle("is-still", reducedMotion.matches);
     if (reducedMotion.matches) {
       stop();
-      companion.hidden = true;
-      portrait.classList.add("companion-still");
-      portrait.append(svg);
       Object.assign(s, { head: 0, tail: 0, twin: 0, arm: 0, hop: 0, blink: 1, lookX: 0, lookY: 0, bubble: 0, clip: 0 });
       render();
-    } else {
-      portrait.classList.remove("companion-still");
-      companion.append(svg);
-      placeCompanion();
-      companion.hidden = false;
-      start();
-    }
+    } else start();
+    companion.hidden = false;
+    placeCompanion(); checkUnder();
   }
+
+  // A small greeting as each section arrives.
+  const greetings = { work: "✦", archive: "♡", lab: "+*+", contact: chat.tap[1] };
+  addEventListener("sectionchange", (e) => {
+    if (reducedMotion.matches || !greetings[e.detail]) return;
+    setTimeout(() => { hop(); say(greetings[e.detail], 1500); }, 350);
+  });
+  window.companionActs = { say, hop, happy, svg };
   reducedMotion.addEventListener("change", syncMotion);
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", schedule);

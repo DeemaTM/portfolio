@@ -4,6 +4,8 @@ const data = window.portfolio;
 const ui = (window.i18n && window.i18n.t) || {};
 const $ = (id) => document.getElementById(id);
 const dialog = $("detail");
+const roomy = matchMedia("(hover: hover) and (min-width: 861px)");
+const hoverable = matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -117,29 +119,71 @@ function showDetail(entry) {
     ...(behind.children.length ? [behind] : []),
     links
   );
-  dialog.showModal();
+  const place = data.projects.indexOf(entry);
+  if (place >= 0) {
+    const upcoming = data.projects[(place + 1) % data.projects.length];
+    const next = element("button", "next-project");
+    next.type = "button";
+    next.append(element("span", "", ui.next), element("strong", "", upcoming.name));
+    next.addEventListener("click", () => { dialog.querySelector("video")?.pause(); showDetail(upcoming); });
+    $("detail-body").append(next);
+  }
+  if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
 
-function card(entry) {
+// Every project cover is drawn in characters that belong to that project,
+// then resolves into the real image. Order follows content.js.
+const COVERS = [" .'^*<>▲#", " .·♩♪♫✦◆", " .:-=/|\\▚", " .،؛ـ؟«»!", " ._-[]|P▣", " .·oO0◎@", " .·-+=✚▓"];
+
+function card(entry, index, ramp) {
   const button = element("button", "card");
   button.type = "button";
+  const art = artwork(entry) || element("div", "artwork art-rings");
   const caption = element("span", "card-caption");
-  const title = element("span", "card-title", entry.name);
-  const arrow = element("span", "card-arrow", ui.arrow);
+  const tags = element("span", "card-tags");
+  tags.append(...(entry.skills || []).map((skill) => element("span", "", skill)));
+  const arrow = element("span", "card-open", ui.open + " " + ui.arrow);
   arrow.setAttribute("aria-hidden", "true");
-  caption.append(element("span", "eyebrow", entry.category), title, element("span", "card-summary", entry.summary), arrow);
-  const art = artwork(entry);
-  if (art) button.append(art);
-  else button.classList.add("text-only");
-  button.append(caption);
+  caption.append(element("span", "eyebrow", entry.category), element("span", "card-title", entry.name), element("span", "card-summary", entry.summary), arrow);
+  const frame = element("span", "card-frame");
+  frame.append(art);
+  button.append(frame, caption);
+  // Over the picture on hover; where there is no hover, plainly under the text.
+  const place = () => { if (roomy.matches) frame.append(tags); else caption.insertBefore(tags, arrow); };
+  place(); roomy.addEventListener("change", place);
   button.addEventListener("click", () => showDetail(entry));
+
+  const img = art.querySelector("img");
+  if (img) {
+    window.ascii.cover(art, img, ramp, () => {
+      const seen = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        // Hold the text version for a moment before the picture comes through.
+        setTimeout(() => {
+          art.classList.add("decoding");
+          setTimeout(() => { art.classList.remove("decoding"); art.classList.add("lens"); }, 1450);
+        }, 700);
+      }, { threshold: .5 });
+      seen.observe(art);
+    });
+  } else {
+    const canvas = element("canvas", "cover-scene");
+    art.setAttribute("aria-hidden", "true"); art.append(canvas);
+    window.ascii.mountScene(canvas, "rings", { ramp, cell: 7 });
+  }
+  if (hoverable) button.addEventListener("pointermove", (event) => {
+    const box = frame.getBoundingClientRect(), x = (event.clientX - box.left) / box.width, y = (event.clientY - box.top) / box.height;
+    frame.style.setProperty("--mx", x * 100 + "%"); frame.style.setProperty("--my", y * 100 + "%");
+    frame.style.setProperty("--rx", (.5 - y) * 5 + "deg"); frame.style.setProperty("--ry", (x - .5) * 6 + "deg");
+  });
   return button;
 }
 
 function renderArchive(category) {
   const entries = data.archive.filter((entry) => category === null || entry.category === category);
-  $("archive-grid").replaceChildren(...entries.map(card));
+  $("archive-grid").replaceChildren(...entries.map((entry, i) => card(entry, i, " .·:♡SNSD")));
 }
 
 const categories = [...new Set(data.archive.map((entry) => entry.category))];
@@ -155,11 +199,12 @@ for (const category of [null, ...categories]) {
   $("filters").append(button);
 }
 renderArchive(null);
-$("project-grid").append(...data.projects.map(card));
+$("project-grid").append(...data.projects.map((entry, i) => card(entry, i, COVERS[i % COVERS.length])));
 
-$("computer").querySelector("img").src = data.heroImage;
+$("hero-computer").src = data.heroImage;
 $("hero-intro").textContent = data.intro;
-$("bio").textContent = data.profile.bio;
+for (const word of data.profile.bio.split(" ")) $("bio").append(element("span", "word", word), " ");
+for (const [term, text] of ui.facts) $("facts").append(element("dt", "", term), element("dd", "", text));
 $("id-role").textContent = data.profile.role;
 if (data.profile.portrait) {
   const portrait = element("img");
@@ -225,8 +270,95 @@ function tilt(surface, target) {
     target.style.removeProperty("--ry");
   });
 }
-if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
-  tilt($("hero-stage"), $("computer"));
-  tilt($("id-desk"), $("id-card"));
+if (hoverable) tilt($("id-desk"), $("id-card"));
+window.openProject = (index) => { if (!data.projects[index]) return false; showDetail(data.projects[index]); return true; };
+
+// ---------- navigation, scroll progress, track ----------
+const header = $("site-header"), menuButton = $("menu-button"), menuLabel = $("menu-label");
+const navLinks = [...$("site-nav").querySelectorAll("a")];
+const stops = navLinks.map((link) => ({ link, section: document.querySelector(link.getAttribute("href")) }));
+const rail = $("rail");
+for (const stop of stops) { stop.tick = element("i"); rail.append(stop.tick); }
+
+function setMenu(open) {
+  header.classList.toggle("menu-open", open);
+  menuButton.setAttribute("aria-expanded", open);
+  document.documentElement.classList.toggle("no-scroll", open);
+  menuLabel.textContent = open ? ui.closeMenu : header.dataset.here || ui.menu;
+}
+menuButton.addEventListener("click", () => setMenu(!header.classList.contains("menu-open")));
+addEventListener("keydown", (event) => { if (event.key === "Escape" && header.classList.contains("menu-open")) { setMenu(false); menuButton.focus(); } });
+for (const link of navLinks) link.addEventListener("click", () => setMenu(false));
+matchMedia("(min-width: 861px)").addEventListener("change", () => setMenu(false));
+
+const words = [...$("bio").querySelectorAll(".word")];
+let here = null, queued = false;
+function onScroll() {
+  queued = false;
+  const max = document.documentElement.scrollHeight - innerHeight, progress = max > 0 ? Math.min(1, scrollY / max) : 0;
+  header.style.setProperty("--progress", progress);
+  header.classList.toggle("is-scrolled", scrollY > 30);
+  let active = null;
+  for (const stop of stops) {
+    const top = stop.section.getBoundingClientRect().top;
+    if (top < innerHeight * .45) active = stop;
+    stop.tick.style.setProperty("--at", max > 0 ? Math.min(1, Math.max(0, (top + scrollY - innerHeight * .2) / max)) : 0);
+  }
+  if (progress > .995) active = stops[stops.length - 1];
+  if (active !== here) {
+    here = active;
+    for (const stop of stops) {
+      if (stop === here) stop.link.setAttribute("aria-current", "true"); else stop.link.removeAttribute("aria-current");
+      stop.tick.classList.toggle("on", stop === here);
+    }
+    header.dataset.here = here ? here.link.textContent : "";
+    if (!header.classList.contains("menu-open")) menuLabel.textContent = header.dataset.here || ui.menu;
+    if (here && hoverable) window.ascii.scramble(here.link);
+    dispatchEvent(new CustomEvent("sectionchange", { detail: here ? here.section.id : "top" }));
+  }
+  const bio = $("bio").getBoundingClientRect(), lit = (innerHeight * .86 - bio.top) / (bio.height + innerHeight * .28) * words.length;
+  if (bio.bottom > 0 && bio.top < innerHeight) words.forEach((word, i) => word.classList.toggle("lit", i < lit));
+}
+const queue = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
+addEventListener("scroll", queue, { passive: true });
+addEventListener("resize", queue);
+new ResizeObserver(queue).observe(document.body);
+onScroll();
+
+// ---------- reveals, cover art, background ----------
+const revealer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    revealer.unobserve(entry.target); entry.target.classList.add("in");
+    entry.target.querySelectorAll(".eyebrow").forEach(window.ascii.scramble);
+  }
+}, { rootMargin: "0px 0px -12% 0px" });
+for (const node of document.querySelectorAll(".section-head,.card,.about-title,.id-desk,.about-side,.lab-grid > *,.playground,.crt,.contact-grid > div")) { node.classList.add("reveal"); revealer.observe(node); }
+document.querySelectorAll("canvas.scene").forEach((canvas) => window.ascii.mountScene(canvas, canvas.dataset.scene));
+document.querySelectorAll("canvas.dissolve").forEach(window.ascii.dissolve);
+window.ascii.field($("field"));
+{
+  const art = document.querySelector(".lab-grid .artwork"), img = art && art.querySelector("img");
+  if (img) window.ascii.cover(art, img, " .:01+*#", () => art.classList.add("lens"));
+  if (art && hoverable) art.addEventListener("pointermove", (event) => {
+    const box = art.getBoundingClientRect();
+    art.style.setProperty("--mx", (event.clientX - box.left) / box.width * 100 + "%"); art.style.setProperty("--my", (event.clientY - box.top) / box.height * 100 + "%");
+  });
 }
 
+// ---------- pointer ring ----------
+if (hoverable && matchMedia("(pointer: fine)").matches) {
+  const ring = $("cursor-ring"); let x = -99, y = -99, tx = x, ty = y, id = 0;
+  const move = () => {
+    x += (tx - x) * .22; y += (ty - y) * .22; ring.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+    id = Math.abs(tx - x) + Math.abs(ty - y) > .3 ? requestAnimationFrame(move) : 0;
+  };
+  addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    if (x < 0) { x = event.clientX; y = event.clientY; }
+    tx = event.clientX; ty = event.clientY; ring.classList.add("on");
+    ring.classList.toggle("big", !!event.target.closest?.("a,button,summary,input,.play-stage,.hit"));
+    if (!id) id = requestAnimationFrame(move);
+  }, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => ring.classList.remove("on"));
+}
