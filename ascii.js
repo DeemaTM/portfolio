@@ -1,6 +1,6 @@
 "use strict";
 // Shared character-drawing engine: turns any drawing or image into text on a
-// canvas. Used by the background, covers, illustrations and lab experiments.
+// canvas. Used by illustrations and by the studio when 3D is unavailable.
 window.ascii = (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const small = matchMedia("(max-width: 760px)");
@@ -70,43 +70,6 @@ window.ascii = (() => {
   // ---------- illustrations ----------
   // Each paints on a black stage of w x h. look = {x,y} from -1 to 1, spin in radians.
   const scenes = {
-    eye(c, w, h, t, look) {
-      const s = Math.min(w / 2.5, h / 1.7), cx = w / 2, cy = h / 2;
-      const blink = Math.max(.06, 1 - Math.pow(Math.max(0, Math.sin(t * .9)), 60));
-      c.save(); c.translate(cx, cy);
-      for (let i = 3; i > 0; i--) {
-        c.strokeStyle = i % 2 ? "#5b4a86" : "#2c6f69"; c.lineWidth = s * .025;
-        c.beginPath(); c.ellipse(0, 0, s * (1 + i * .08), s * (.62 + i * .075), 0, 0, TAU); c.stroke();
-      }
-      c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * 1.1 * blink, s, 0); c.quadraticCurveTo(0, s * 1.1 * blink, -s, 0); c.closePath();
-      c.fillStyle = "#3d3752"; c.fill(); c.strokeStyle = "#EAE5F2"; c.lineWidth = s * .045; c.stroke(); c.clip();
-      const ix = look.x * s * .32, iy = look.y * s * .14, g = c.createRadialGradient(ix, iy, s * .1, ix, iy, s * .46);
-      g.addColorStop(0, "#43D6C5"); g.addColorStop(.55, "#A78BFA"); g.addColorStop(1, "#4b3b80");
-      c.fillStyle = g; c.beginPath(); c.arc(ix, iy, s * .46, 0, TAU); c.fill();
-      c.strokeStyle = "#1b1530"; c.lineWidth = s * .02;
-      for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * .15; c.beginPath(); c.moveTo(ix + Math.cos(a) * s * .24, iy + Math.sin(a) * s * .24); c.lineTo(ix + Math.cos(a) * s * .46, iy + Math.sin(a) * s * .46); c.stroke(); }
-      c.fillStyle = "#000"; c.beginPath(); c.arc(ix, iy, s * (.19 + Math.sin(t) * .012), 0, TAU); c.fill();
-      c.fillStyle = "#fff"; c.beginPath(); c.arc(ix - s * .14, iy - s * .15, s * .075, 0, TAU); c.fill();
-      c.restore();
-    },
-    headset(c, w, h, t, look) {
-      const s = Math.min(w / 2.7, h / 1.9), sway = look.x * .12;
-      c.save(); c.translate(w / 2 + look.x * s * .1, h / 2 + s * .12 + Math.sin(t * 1.1) * s * .03); c.transform(1, sway * .4, 0, 1, 0, 0);
-      c.strokeStyle = "#98765D"; c.lineWidth = s * .15;
-      c.beginPath(); c.ellipse(0, -s * .1, s * 1.08, s * .72, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
-      c.strokeStyle = "#6f5544"; c.lineWidth = s * .1; c.beginPath(); c.moveTo(0, -s * .82); c.lineTo(0, -s * .4); c.stroke();
-      const g = c.createLinearGradient(-s, -s * .4, s, s * .5); g.addColorStop(0, "#A78BFA"); g.addColorStop(1, "#4d3f8a");
-      c.fillStyle = g; c.beginPath(); c.roundRect(-s, -s * .42, s * 2, s * .98, s * .3); c.fill();
-      c.fillStyle = "#12101c"; c.beginPath(); c.roundRect(-s * .84, -s * .28, s * 1.68, s * .68, s * .2); c.fill();
-      c.save(); c.clip();
-      const p = ((t * .35) % 1.6 - .3) * s * 2 - s, l = c.createLinearGradient(p - s * .35, 0, p + s * .35, s * .25);
-      l.addColorStop(0, "#43D6C500"); l.addColorStop(.5, "#43D6C5"); l.addColorStop(1, "#43D6C500");
-      c.fillStyle = l; c.fillRect(-s, -s, s * 2, s * 2);
-      c.fillStyle = "#c9fff7"; for (const x of [-.42, .42]) { c.beginPath(); c.arc(x * s + look.x * s * .08, s * .05 + look.y * s * .06, s * .1, 0, TAU); c.fill(); }
-      c.restore();
-      c.fillStyle = "#000"; c.beginPath(); c.moveTo(-s * .22, s * .58); c.quadraticCurveTo(0, s * .28, s * .22, s * .58); c.fill();
-      c.restore();
-    },
     robot(c, w, h, t, look) {
       const s = Math.min(w / 2.5, h / 2.75), bob = Math.sin(t * 1.6) * s * .035;
       c.save(); c.translate(w / 2, h / 2 + s * .1 + bob);
@@ -177,72 +140,6 @@ window.ascii = (() => {
     });
   }
 
-  // ---------- live background ----------
-  function field(canvas) {
-    const set = " .\u00b7:+*\u2726";
-    let shift = 0;
-    const draw = (now) => {
-      const box = fit(canvas, 1); if (!box) return;
-      const { ctx, w, h } = box, step = small.matches ? 26 : 24, t = now / 1000;
-      ctx.clearRect(0, 0, w, h); ctx.font = "12px " + MONO; ctx.textBaseline = "top";
-      shift = scrollY * .12;
-      for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
-        const u = x * .0052, v = (y + shift) * .0062;
-        const n = Math.sin(u * 2.1 + t * .11) + Math.sin(v * 2.4 - t * .09) + Math.sin((u + v) * 1.7 + t * .07) + Math.sin(Math.hypot(u - 2, v - 1) * 3 - t * .16);
-        if (n < .75) continue;
-        const k = Math.min(1, (n - .75) / 2.6);
-        ctx.globalAlpha = .07 + k * .17;
-        ctx.fillStyle = Math.sin(u * 1.3 - v + t * .05) > .1 ? COLORS.purple : Math.sin(v * 3 + u) > .6 ? COLORS.brown : COLORS.teal;
-        ctx.fillText(set[1 + Math.floor(k * (set.length - 1.01))], x, y);
-      }
-      ctx.globalAlpha = 1;
-    };
-    loop(canvas, small.matches ? 5 : 9, draw);
-  }
-
-  // ---------- project covers: image drawn in the project's own characters ----------
-  function cover(art, img, ramp, onReady) {
-    if (reduce.matches) return;
-    const canvas = document.createElement("canvas");
-    canvas.className = "cover-text"; canvas.setAttribute("aria-hidden", "true");
-    art.append(canvas);
-    const draw = () => {
-      const box = fit(canvas); if (!box || !img.naturalWidth) return false;
-      const { ctx, w, h } = box, contain = img.style.objectFit === "contain";
-      const k = (contain ? Math.min : Math.max)(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
-      ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, w, h);
-      try {
-        toText(ctx, w, h, Math.max(5, Math.min(8, w / 120)), (c) => { c.fillStyle = contain ? "#2b2320" : "#000"; c.fillRect(0, 0, w, h); c.drawImage(img, (w - iw) / 2, (h - ih) / 2, iw, ih); }, { ramp, lift: 1.7, floor: .1 });
-      } catch { canvas.remove(); return false; } // opened straight from disk: keep the plain image
-      return true;
-    };
-    // Draw shortly before the card arrives, so ten covers never render at once.
-    const near = new IntersectionObserver((e) => {
-      if (!e.some((x) => x.isIntersecting)) return;
-      near.disconnect(); img.loading = "eager";
-      const go = () => { if (draw()) onReady(canvas); };
-      if (img.complete && img.naturalWidth) go(); else img.addEventListener("load", go, { once: true });
-    }, { rootMargin: "500px" });
-    near.observe(art);
-    let timer = 0, width = 0;
-    addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(() => { if (canvas.clientWidth !== width) { width = canvas.clientWidth; draw(); } }, 250); });
-  }
-
-  // ---------- pixel dissolve between sections ----------
-  function dissolve(canvas) {
-    const draw = () => {
-      const box = fit(canvas, 1); if (!box) return;
-      const { ctx, w, h } = box, s = 8, rows = Math.round(h / s), flip = canvas.classList.contains("flip");
-      ctx.clearRect(0, 0, w, h); ctx.fillStyle = COLORS.bg2;
-      for (let y = 0; y < rows; y++) for (let x = 0; x < w / s; x++) {
-        const r = Math.abs(Math.sin(x * 127.1 + y * 311.7) * 43758.5) % 1, p = (y + .5) / rows;
-        if (r < (flip ? 1 - p : p)) ctx.fillRect(x * s, y * s, s, s);
-      }
-    };
-    draw(); let timer = 0;
-    addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(draw, 200); });
-  }
-
   // Scramble short monospaced labels (same width per character, so nothing moves).
   function scramble(el) {
     if (reduce.matches || el.children.length || document.documentElement.lang === "ar" || el.dataset.busy) return;
@@ -255,5 +152,5 @@ window.ascii = (() => {
     }, 32);
   }
 
-  return { reduce, small, COLORS, MONO, RAMP, fit, toText, loop, pointer, scenes, lookFrom, mountScene, field, cover, dissolve, scramble };
+  return { reduce, small, COLORS, MONO, RAMP, fit, toText, loop, pointer, scenes, lookFrom, mountScene, scramble };
 })();

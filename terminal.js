@@ -39,19 +39,22 @@
     falling = requestAnimationFrame(step);
   }
 
+  const places = { "3d": "studio", sculpture: "studio" };
   const commands = {
     help() { pairs(ui.help); print(ui.hint, "quiet"); },
     about() { print(data.intro); print(data.profile.bio); go("about"); },
     projects() { pairs(data.projects.map((p, i) => ["open " + (i + 1), p.name])); },
     open(n) { box.close(); if (!window.openProject(parseInt(n, 10) - 1)) { show(); print(ui.noProject); } },
-    archive: () => go("archive"), lab: () => go("lab"),
+    archive: () => go("archive"), lab: () => go("lab"), studio: () => go("studio"),
+    say(words) { const w = words.trim(); if (!w) return print("say hello", "quiet"); print(ui.going); setTimeout(() => { box.close(); scrollTo({ top: 0 }); setTimeout(() => window.sayWithGlyphs(w.toUpperCase()), scrollY > 200 ? 900 : 100); }, 350); },
+    music() { window.sound?.toggle(); print("♪"); },
     contact() { pairs([[data.contact.email, all.email], [data.contact.phone, all.phone], ...data.contact.links.map((l) => [l.url.replace("https://", ""), l.label])]); go("contact"); },
     cv() { print(data.profile.cv.split("/").pop()); window.open(data.profile.cv, "_blank", "noopener"); },
     lang() { location.href = document.getElementById("lang-toggle").href; },
     clear() { log.replaceChildren(); }, exit() { box.close(); },
     sudo(rest) { if (rest.trim() !== "deema") return print(ui.denied); banner(); ui.sudo.forEach((l, i) => print(l, i ? "" : "ok")); celebrate(); }
   };
-  const alias = { home: "clear", work: "projects", ls: "projects", quit: "exit", close: "exit", cls: "clear", "?": "help" };
+  const alias = { ...places, play: "music", home: "clear", work: "projects", ls: "projects", quit: "exit", close: "exit", cls: "clear", "?": "help" };
 
   function run(line) {
     const text = line.trim(); if (!text) return;

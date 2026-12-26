@@ -115,6 +115,8 @@
         <ellipse cx="160" cy="70.2" rx="3.4" ry="2.5" fill="#f7f4ef"/>
         <circle cx="157" cy="65.2" r="1.3" fill="#f7f4ef"/><circle cx="163" cy="65.2" r="1.3" fill="#f7f4ef"/><circle cx="160" cy="69.4" r=".9" fill="#19171e"/>
       </g>
+      <g class="c-light" fill="none" stroke-linecap="round"><path d="M182 108 C184 130 181 144 176 152" stroke="#c9b6ff" stroke-width="2.6" opacity=".85"/><path d="M68 108 C66 128 69 144 73 151" stroke="#c8fff6" stroke-width="2.2" opacity=".8"/><path d="M201 118 C206 138 200 154 199 164" stroke="#d9ccff" stroke-width="2" opacity=".75"/><path d="M50 118 C45 136 49 150 50 162" stroke="#c8fff6" stroke-width="1.8" opacity=".7"/><path d="M93 60 C108 51 140 51 156 60" stroke="#f2fffd" stroke-width="2.4" opacity=".6"/></g>
+      <g id="c-phones"><path d="M69 106 C66 52 98 38 125 38 C152 38 184 52 181 106" fill="none" stroke="${OUT}" stroke-width="8"/><path d="M69 106 C66 52 98 38 125 38 C152 38 184 52 181 106" fill="none" stroke="#98765D" stroke-width="4.4"/><rect x="58" y="96" width="19" height="33" rx="9" fill="#241f33" stroke="${OUT}" stroke-width="2"/><rect x="173" y="96" width="19" height="33" rx="9" fill="#241f33" stroke="${OUT}" stroke-width="2"/><rect class="c-led" x="64" y="104" width="6" height="17" rx="3" fill="#43D6C5"/><rect class="c-led" x="180" y="104" width="6" height="17" rx="3" fill="#43D6C5"/></g>
     </g>
     <g id="c-armR">
       <path d="M144 182 C152 190 158 202 158 212 L148 214 C147 204 143 196 138 190 Z" fill="url(#cCloth)" stroke="${OUT}" stroke-width="2"/>
@@ -266,7 +268,7 @@
     s.twin += s.twinV * dt;
 
     const headTarget = s.headTilt + Math.max(-6, Math.min(6, -vel / 260)) + Math.sin(now / 1300) * 1.2;
-    s.head += (headTarget - s.head) * Math.min(1, dt * 6);
+    s.head += (headTarget + (window.flow?.energy || 0) * Math.sin(now / 405) * 9 - s.head) * Math.min(1, dt * 6);
 
     if (!lookOverride) {
       if (pointer) {
@@ -294,86 +296,75 @@
   }
   function stop() { running = false; }
 
-  // ---------- placement ----------
-  // Wide screens: she rides the track at the edge of the page, which the layout
-  // keeps free of content. Smaller screens: she keeps to a bottom corner and
-  // tucks behind the edge when she would cover something. In About she steps
-  // into the profile card, then returns to her place.
-  let placeFrame = 0;
+  // ---------- her route ----------
+  // A list of places along the page: a point to stand on, and the scroll position
+  // that belongs to it. Between two places she crosses in an arc, driven by the
+  // scroll itself, so she travels exactly as fast as the visitor does.
+  const small = matchMedia("(max-width: 860px)"), $ = (id) => document.getElementById(id), rtl = document.documentElement.dir === "rtl";
   const CARD_ANGLE = -8; // matches .id-card rotate(-8deg) in styles.css
-  const wide = matchMedia("(min-width: 861px)");
   const smooth = (v) => { const p = Math.min(1, Math.max(0, v)); return p * p * (3 - 2 * p); };
-  let tuck = 0, tuckTo = 0, tuckTimer = 0;
+  const spot = { x: -999, y: -999, r: 0 };
+  let route = [], placeFrame = 0, leg = 0, leaning = 0;
+  const top = (n) => n.getBoundingClientRect().top + scrollY;
+  // Stand on the top edge of an element, f of the way along it (mirrored in Arabic).
+  const on = (n, f, drop = 0) => () => { const b = n.getBoundingClientRect(); return { x: b.left + b.width * (rtl ? 1 - f : f), y: b.top + drop }; };
+
+  function plan() {
+    const info = window.journeyInfo, vh = innerHeight, list = [], add = (at, get, more) => list.push({ at, get, ...more }); if (!info) return;
+    const last = $("hero-name").lastElementChild; add(0, () => { const b = last.getBoundingClientRect(), up = parseFloat(getComputedStyle(last).fontSize) * (b.height / (last.offsetHeight || 1)) * .13; return { x: rtl ? b.left + b.width * .2 : b.left + b.width * .86, y: b.top + up }; });
+    info.stops.forEach((stop, i) => {
+      if (info.flat()) { if (stop.host) add(info.scrollOf(i), on(stop.host, i % 2 ? .1 : .9, -12)); return; }
+      const v = $("journey-view"), base = stop.host || stop.querySelector("h2"), side = stop.host ? (stop.classList.contains("flip") ? .12 : .88) : .8;
+      const spotOn = () => { let x = 0, y = 0, n = base; while (n && n !== v) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } const b = v.getBoundingClientRect(), w = base.offsetWidth; const f = rtl ? 1 - side : side; return { x: b.left + x + Math.min(w * f, innerWidth * .9), y: b.top + y + (stop.host ? -13 : base.offsetHeight * .02) }; };
+      add(info.scrollOf(i), spotOn, { stop, along: side });
+    });
+    add(top($("studio")) + $("studio").offsetHeight - vh, on($("studio-panel"), small.matches ? .86 : .9));
+    add(Math.max(top($("id-desk")) + $("id-desk").offsetHeight / 2 - vh * .52, 0), dock, { dock: true });
+    const t = $("bio-track"), bio = $("bio"), y0 = top(t), run = t.offsetHeight - vh;
+    // Through the biography: the letters make room for her (see glyphs.js).
+    const walk = (p) => () => { const b = bio.getBoundingClientRect(), f = rtl ? 1 - p : p; return { x: b.left + b.width * (-.02 + f * 1.04), y: b.top + b.height * (.24 + .62 * p) + Math.sin(p * 7.5) * b.height * .16 + 46 }; };
+    for (let i = 0; i <= 6; i++) add(y0 + run * (.06 + i / 6 * .88), walk(i / 6), { line: i > 0, wade: true });
+    const art = $("lab-art") || $("alarm"); add(top(art) - vh * .36, on(art, .84)); add(top($("steer")) - vh * .3, on($("steer").querySelector(".wheel") || $("steer"), .5, 6)); add(top($("crt")) - vh * .42, on($("hero-computer"), .5, 8));
+    add(top($("contact")) - vh * .1, on($("contact-title"), small.matches ? .84 : .72, 8)); add(top($("contact-links") || $("contact-actions")) - vh * .55, on($("contact-actions"), .93));
+    route = list.sort((a, b) => a.at - b.at);
+  }
+  function dock() {
+    const b = portrait.getBoundingClientRect(), fh = portrait.offsetHeight, fw = portrait.offsetWidth, h = Math.min(fh * 1.02, fw * .95 * RATIO), w = h / RATIO, a = CARD_ANGLE * Math.PI / 180, ly = fh / 2 - h * .013;
+    return { x: b.left + b.width / 2 - ly * Math.sin(a), y: b.top + b.height / 2 + ly * Math.cos(a), w, turn: CARD_ANGLE };
+  }
 
   function placeCompanion() {
-    placeFrame = 0;
-    const still = reducedMotion.matches, rtl = document.documentElement.dir === "rtl";
-    const target = portrait.getBoundingClientRect(), viewHeight = innerHeight, viewWidth = document.documentElement.clientWidth;
-    let dock = smooth((viewHeight * .86 - target.top) / (viewHeight * .3)) * smooth((target.bottom - viewHeight * .1) / (viewHeight * .22));
-    if (still) dock = dock > .5 ? 1 : 0;
-
-    // Docked: as tall as the frame, standing at its bottom centre, tilted with the card.
-    const frameW = portrait.offsetWidth, frameH = portrait.offsetHeight;
-    const dockH = Math.min(frameH * 1.02, frameW * .95 * RATIO), dockWidth = dockH / RATIO;
-    const localX = -dockWidth * (15 / 220), localY = frameH / 2 - dockH / 2 + dockH * .035, a = CARD_ANGLE * Math.PI / 180;
-    const dockX = target.left + target.width / 2 + localX * Math.cos(a) - localY * Math.sin(a) - dockWidth / 2;
-    const dockY = target.top + target.height / 2 + localX * Math.sin(a) + localY * Math.cos(a) - dockH / 2;
-
-    const travelWidth = wide.matches ? (viewWidth < 1085 ? 90 : 112) : Math.max(66, Math.min(96, viewWidth * .18));
-    const max = document.documentElement.scrollHeight - viewHeight, progress = max > 0 ? Math.min(1, scrollY / max) : 0;
-    let homeX, homeY;
-    if (wide.matches) {
-      const lane = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lane")) || 148;
-      homeX = rtl ? (lane - travelWidth) / 2 : viewWidth - lane + (lane - travelWidth) / 2;
-      const top = 84, bottom = viewHeight - travelWidth * RATIO - 18;
-      homeY = top + (bottom - top) * progress;
-    } else {
-      const hide = travelWidth * .5 * tuck;
-      homeX = rtl ? 4 - hide : viewWidth - travelWidth - 4 + hide;
-      homeY = viewHeight - travelWidth * RATIO - 12;
-    }
-    const lift = Math.sin(dock * Math.PI) * 26, width = travelWidth + (dockWidth - travelWidth) * dock;
-    companion.style.width = width + "px";
-    companion.style.transform = "translate3d(" + (homeX + (dockX - homeX) * dock) + "px," + (homeY + (dockY - homeY) * dock - lift) + "px,0) rotate(" + (CARD_ANGLE * dock) + "deg)";
-    companion.dataset.pose = dock > .93 ? "peek" : scrollY < 45 ? "idle" : "travel";
-    companion.dataset.docked = dock > .5;
+    placeFrame = 0; if (!route.length) return; const y = scrollY; let i = 0; while (i < route.length - 2 && route[i + 1].at <= y) i++;
+    const A = route[i], B = route[i + 1], u = (y - A.at) / Math.max(1, B.at - A.at), t = reducedMotion.matches ? (u > .5 ? 1 : 0) : B.line ? Math.min(1, Math.max(0, u)) : smooth((u - .28) / .44), a = A.get(), b = B.get(), size = small.matches ? 62 : Math.min(112, innerHeight * .128);
+    const wa = a.w || size, wb = b.w || size, w = wa + (wb - wa) * t, arc = B.line ? Math.abs(Math.sin(t * Math.PI)) * 5 : Math.sin(t * Math.PI) * Math.min(90, innerHeight * .1), turn = (a.turn || 0) * (1 - t) + (b.turn || 0) * t;
+    let fx = a.x + (b.x - a.x) * t, fy = a.y + (b.y - a.y) * t - arc; const h = w * RATIO, free = !(A.dock && t < .5) && !(B.dock && t > .5);
+    if (free) { fx = Math.min(innerWidth - w * .46, Math.max(w * .46, fx)); fy = Math.min(innerHeight - 6, Math.max((small.matches ? 58 : 62) + h * .93, fy)); }
+    const lean = B.line || reducedMotion.matches ? 0 : Math.sin(t * Math.PI) * Math.sign(b.x - a.x) * 9; leaning += (lean - leaning) * .2;
+    // feet are at 257/270 of the drawing, her middle at 125/220
+    companion.style.width = w + "px"; companion.style.transform = "translate3d(" + (fx - w * .568) + "px," + (fy - h * .952) + "px,0) rotate(" + (turn + leaning) + "deg)"; companion.style.transformOrigin = "56.8% 95.2%";
+    companion.dataset.pose = t > .03 && t < .97 || B.line ? "travel" : A.dock || B.dock ? "peek" : "idle"; companion.classList.toggle("wading", !!(A.wade && B.wade) || !!(B.wade && t > .6) || !!(A.wade && t < .4));
+    spot.x = fx; spot.y = fy - h * .5; spot.r = w * (small.matches ? .78 : .74);
+    const now = t > .5 ? i + 1 : i; if (now !== leg) { leg = now; const place = route[leg]; if (!reducedMotion.matches && !place.line) setTimeout(() => { if (route[leg] !== place) return; hop(); setTimeout(() => place.stop?.curtain?.shake(2.4, place.along), 330); }, 260); }
   }
   const schedule = () => { if (!placeFrame) placeFrame = requestAnimationFrame(placeCompanion); };
-
-  // Small screens: look at what is underneath her; step back if it matters.
-  function checkUnder() {
-    if (wide.matches || companion.dataset.docked === "true") { tuckTo = 0; return easeTuck(); }
-    const page = document.documentElement.clientWidth, w = Math.max(66, Math.min(96, page * .18)), rtl = document.documentElement.dir === "rtl";
-    const solid = "a,button.button,.card-frame,.artwork,p,h1,h2,h3,summary,dl,input,.card-caption,.play-stage,.play-bar,.id-card";
-    const covers = [.25, .7].some((k) => [.25, .55, .85].some((f) => document.elementsFromPoint(rtl ? 4 + w * k : page - 4 - w * k, innerHeight - 12 - w * RATIO * (1 - f)).some((n) => !companion.contains(n) && n.closest(solid))));
-    tuckTo = covers ? 1 : 0; easeTuck();
-  }
-  let tuckFrame = 0;
-  function easeTuck() {
-    if (tuckFrame) return;
-    const step = () => { tuck += (tuckTo - tuck) * (reducedMotion.matches ? 1 : .16); placeCompanion(); tuckFrame = Math.abs(tuckTo - tuck) > .01 ? requestAnimationFrame(step) : 0; if (!tuckFrame) tuck = tuckTo; };
-    tuckFrame = requestAnimationFrame(step);
-  }
-  addEventListener("scroll", () => { clearTimeout(tuckTimer); tuckTimer = setTimeout(checkUnder, 140); }, { passive: true });
+  let planTimer = 0; const replan = () => { clearTimeout(planTimer); planTimer = setTimeout(() => { plan(); placeCompanion(); }, 120); };
+  new ResizeObserver(replan).observe(document.body); addEventListener("resize", replan); document.fonts.ready.then(replan);
+  // The places move while curtains settle and pages load, so follow gently too.
+  setInterval(() => { if (!document.hidden) schedule(); }, 400);
 
   function syncMotion() {
     companion.classList.toggle("is-still", reducedMotion.matches);
-    if (reducedMotion.matches) {
-      stop();
-      Object.assign(s, { head: 0, tail: 0, twin: 0, arm: 0, hop: 0, blink: 1, lookX: 0, lookY: 0, bubble: 0, clip: 0 });
-      render();
-    } else start();
-    companion.hidden = false;
-    placeCompanion(); checkUnder();
+    if (reducedMotion.matches) { stop(); Object.assign(s, { head: 0, tail: 0, twin: 0, arm: 0, hop: 0, blink: 1, lookX: 0, lookY: 0, bubble: 0, clip: 0 }); render(); } else start();
+    companion.hidden = false; plan(); placeCompanion();
   }
 
-  // A small greeting as each section arrives.
-  const greetings = { work: "✦", archive: "♡", lab: "+*+", contact: chat.tap[1] };
-  addEventListener("sectionchange", (e) => {
-    if (reducedMotion.matches || !greetings[e.detail]) return;
-    setTimeout(() => { hop(); say(greetings[e.detail], 1500); }, 350);
-  });
-  window.companionActs = { say, hop, happy, svg };
+  // She notices things: arriving somewhere, a curtain being opened, the music.
+  const greetings = { work: "✦", archive: "♡", studio: "3D!", lab: "+*+", contact: chat.tap[1] };
+  const react = (text) => { if (reducedMotion.matches) return; happy(1000); hop(); say(text, 1500); };
+  addEventListener("sectionchange", (e) => { if (!reducedMotion.matches && greetings[e.detail]) setTimeout(() => say(greetings[e.detail], 1500), 420); });
+  addEventListener("projectopen", () => react("♪"));
+  new MutationObserver(() => { const on = document.documentElement.classList.contains("music-on"); if (on !== svg.classList.contains("listening")) { svg.classList.toggle("listening", on); if (on) react("♪"); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  window.companionActs = { say, hop, happy, react, svg, spot, route: () => route };
   reducedMotion.addEventListener("change", syncMotion);
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", schedule);
