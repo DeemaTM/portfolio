@@ -7,7 +7,7 @@
   if (light) {
     const words = el("div", "bench-text"), b = el("button", "button secondary", ui.alarmOn); b.type = "button"; b.setAttribute("aria-pressed", "false"); words.append(el("h3", "", light.title), el("p", "", light.text), b); alarm.append(words);
     const glow = el("span", "beacon"); alarm.querySelector(".artwork")?.append(glow);
-    b.addEventListener("click", () => { const on = alarm.classList.toggle("ringing"); b.textContent = on ? ui.alarmOff : ui.alarmOn; b.setAttribute("aria-pressed", on); window.sound?.alarm(on); window.flow.scenes.lab[9] = on ? 2.4 : .65; window.flow.scenes.lab[0] = on ? 1.5 : .75; if (on) { const r = glow.getBoundingClientRect(); window.flow.burst(r.left + r.width / 2, r.top + r.height / 2, 480, 300); } window.companionActs?.react(on ? "!" : ":3"); });
+    b.addEventListener("click", () => { const on = alarm.classList.toggle("ringing"); b.textContent = on ? ui.alarmOff : ui.alarmOn; b.setAttribute("aria-pressed", on); window.sound?.alarm(on); window.flow.scenes.lab[9] = on ? 2.4 : .6; window.flow.scenes.lab[0] = on ? .8 : .36; if (on) { const r = glow.getBoundingClientRect(); window.world.touch(r.left + r.width / 2, r.top + r.height / 2, .9, "alarm"); } window.companionActs?.react(on ? "!" : ":3"); });
   }
   if (wheel) {
     const w = el("div", "wheel"); w.tabIndex = 0; w.setAttribute("role", "slider"); w.setAttribute("aria-label", ui.wheel); w.setAttribute("aria-valuemin", -180); w.setAttribute("aria-valuemax", 180);

@@ -1,11 +1,11 @@
 "use strict";
 // A beaded curtain, simulated: every strand is a hanging chain of beads fixed to
-// a rod. Beads cannot stretch away from the one above, so pushing one bends the
-// whole strand and it swings back under gravity. The beads are woven from the
-// project's own image; the image itself waits behind them.
+// a rod. It hangs still until someone touches it. A touch arrives slowly, like a
+// hand; strands lean on their neighbours, and everything sinks back through
+// thick air. The beads are woven from the project's own image, which waits behind.
 window.Curtain = (() => {
   const calm = matchMedia("(prefers-reduced-motion: reduce)"), phone = matchMedia("(max-width: 860px)");
-  const SIDE = 190, TOP = 30, FOOT = 130, GRAVITY = 1500, STEP = 1 / 120, SHADES = 30;
+  const SIDE = 190, TOP = 30, FOOT = 130, GRAVITY = 1450, DRAG = Math.exp(-6.6 / 120), STEP = 1 / 120, SHADES = 30;
   // Thread palettes, dark to light. Every curtain keeps to the site's colours.
   const DYES = {
     dusk: ["#1b1630", "#4b3a86", "#8f74e6", "#A78BFA", "#8fe6dc", "#EAE5F2"], tide: ["#101f26", "#1f5f5d", "#33ab9f", "#43D6C5", "#b7a3fb", "#EAE5F2"],
@@ -18,26 +18,28 @@ window.Curtain = (() => {
     constructor(host, { image, scene, fit = "cover", bg, dye = "dusk" }) {
       Object.assign(this, { host, image, scene, fit, bg, dye: DYES[dye] || DYES.dusk });
       this.canvas = document.createElement("canvas"); this.canvas.className = "beads"; this.canvas.setAttribute("aria-hidden", "true"); host.append(this.canvas);
-      this.gather = 0; this.goal = 0; this.hand = null; this.running = false; this.time = Math.random() * 50; this.ready = false; this.lit = .25; this.sweep = -1;
+      this.gather = 0; this.goal = 0; this.hand = null; this.running = false; this.ready = false; this.lit = .2; this.asleep = true; this.settled = true; this.grip = { x: 0, y: 0, r: 0 }; this.hits = this.hard = this.quiet = this.ping = this.rest = this.still = 0;
       const point = (e) => { const b = host.getBoundingClientRect(), k = b.width / (host.offsetWidth || 1); return [(e.clientX - b.left) / k, (e.clientY - b.top) / k]; };
       host.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") this.touch(...point(e)); }, { passive: true });
       host.addEventListener("pointerleave", () => { this.hand = null; });
       // Touch keeps working while the page scrolls under the finger.
-      host.addEventListener("touchstart", (e) => { this.sweep = -1; this.touch(...point(e.touches[0])); }, { passive: true });
+      host.addEventListener("touchstart", (e) => { this.touch(...point(e.touches[0])); }, { passive: true });
       host.addEventListener("touchmove", (e) => this.touch(...point(e.touches[0])), { passive: true });
       for (const n of ["touchend", "touchcancel"]) host.addEventListener(n, () => { this.hand = null; }, { passive: true });
-      host.addEventListener("focus", () => { if (host.matches(":focus-visible")) this.goal = Math.max(this.goal, .5); }); host.addEventListener("blur", () => { if (this.goal === .5) this.goal = 0; });
+      host.addEventListener("focus", () => { if (host.matches(":focus-visible")) { this.goal = Math.max(this.goal, .5); this.wake(); } }); host.addEventListener("blur", () => { if (this.goal === .5) { this.goal = 0; this.wake(); } });
       let timer = 0; new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => { if (this.ready && Math.abs(host.offsetWidth - this.w) + Math.abs(host.offsetHeight - this.h) > 2) this.build(); }, 160); }).observe(host);
     }
 
-    touch(x, y) { const h = this.hand; this.hand = { x, y, vx: h ? (x - h.x) * .5 + h.vx * .5 : 0, vy: h ? (y - h.y) * .5 + h.vy * .5 : 0 }; this.lively = 90; if (calm.matches) return; if (!this.running) this.start(); }
+    // The visitor's hand. The curtain follows it a little behind (see step).
+    touch(x, y) { this.hand = { x, y }; if (calm.matches || !this.ready) return; const g = this.grip; if (g.r < .02) { g.x = x; g.y = y; } this.wake(); }
+    wake() { this.rest = 0; if (!this.running) this.start(); }
 
     build() {
       const w = this.w = this.host.offsetWidth, h = this.h = this.host.offsetHeight; if (!w || !h) return false;
       const d = this.d = phone.matches ? Math.max(7.6, w / 42) : Math.max(9.5, Math.min(12.5, w / 74));
       const n = this.n = Math.round(w / d), rows = this.rows = Math.round((h + 14) / d) + 1, size = n * rows; this.gap = w / n; this.len = d;
-      this.x = new Float32Array(size); this.y = new Float32Array(size); this.ox = new Float32Array(size); this.oy = new Float32Array(size); this.shade = new Uint8Array(size); this.pushed = new Uint8Array(n);
-      this.anchor = Float32Array.from({ length: n }, (_, i) => (i + .5) * this.gap);
+      this.x = new Float32Array(size); this.y = new Float32Array(size); this.ox = new Float32Array(size); this.oy = new Float32Array(size); this.shade = new Uint8Array(size); 
+      this.sides = new Int8Array(n); this.anchor = Float32Array.from({ length: n }, (_, i) => (i + .5) * this.gap);
       for (let s = 0; s < n; s++) for (let r = 0; r < rows; r++) { const k = s * rows + r; this.x[k] = this.ox[k] = this.anchor[s]; this.y[k] = this.oy[k] = r * d; }
       this.weave(); this.atlas();
       this.dpr = Math.min(phone.matches ? 2 : 1.75, devicePixelRatio || 1); this.canvas.width = (w + SIDE * 2) * this.dpr; this.canvas.height = (h + TOP + FOOT) * this.dpr;
@@ -78,70 +80,75 @@ window.Curtain = (() => {
     }
 
     step(dt) {
-      const { n, rows, x, y, ox, oy, w, len, hand } = this; this.time += dt; const t = this.time;
-      this.gather += Math.max(-dt * 1.05, Math.min(dt * 1.25, this.goal - this.gather));
-      const o = this.gather, ease = o * o * (3 - 2 * o), damp = .9918, g = GRAVITY * STEP * STEP;
-      let hx = 0, hy = 0, R = 0, mx = 0, my = 0;
-      if (hand) { hx = hand.x; hy = hand.y; R = Math.max(phone.matches ? 46 : 62, Math.min(118, w * .135)); mx = Math.max(-34, Math.min(34, hand.vx)); my = Math.max(-20, Math.min(20, hand.vy)); hand.vx *= .8; hand.vy *= .8; }
-      else if (this.sweep >= 0) { this.sweep += dt * .55; if (this.sweep > 1) this.sweep = -1; else { hx = w * (.08 + .84 * this.sweep); hy = this.h * (.5 + .16 * Math.sin(this.sweep * 6)); R = Math.max(44, w * .11); mx = w * .008; } }
-      const breeze = 34 + (window.flow?.energy || 0) * 150, slip = R * 1.35;
+      const { n, rows, x, y, ox, oy, w, len, hand, grip } = this, g = GRAVITY * STEP * STEP;
+      this.gather += Math.max(-dt * .42, Math.min(dt * .72, this.goal - this.gather)); const o = this.gather, ease = o * o * o * (o * (o * 6 - 15) + 10);
+      // The hand sinks in over half a second and withdraws over a second or so.
+      grip.r += ((hand ? 1 : 0) - grip.r) * dt * (hand ? 2.4 : .95);
+      if (hand) { const k = Math.min(1, dt * 5.5); let dx = (hand.x - grip.x) * k, dy = (hand.y - grip.y) * k; const d = Math.hypot(dx, dy), top = 760 * dt; if (d > top) { dx *= top / d; dy *= top / d; } grip.x += dx; grip.y += dy; }
+      const full = Math.max(phone.matches ? 44 : 56, Math.min(98, w * .115)), R = grip.r > .02 ? full * grip.r : 0, hx = grip.x, hy = grip.y, tall = R * 1.7, sides = this.sides;
+      const half = n / 2, tight = this.gap * .17, near = this.gap * (.4 - .27 * ease); let moving = 0;
       for (let s = 0; s < n; s++) {
-        const a = s * rows, half = n / 2, tight = this.gap * .17, shut = this.anchor[s], open = s < half ? s * tight + 5 : w - (n - 1 - s) * tight - 5;
+        const a = s * rows, shut = this.anchor[s], open = s < half ? s * tight + 5 : w - (n - 1 - s) * tight - 5;
         x[a] = ox[a] = shut + (open - shut) * ease; y[a] = oy[a] = 0;
-        const wind = (Math.sin(t * 1.15 + s * .19) + Math.sin(t * .63 + s * .07 + 2) * .8) * breeze * STEP * STEP;
+        // A strand passes on one side of the hand as a whole; dragged too far, it slips round.
+        let side = 0; if (R) { const at = x[a + Math.max(1, Math.min(rows - 1, hy / len | 0))] - hx; if (!sides[s] || Math.abs(at) > R * 1.08) sides[s] = at < 0 ? -1 : 1; if ((hx + sides[s] * R - x[a]) * sides[s] > R * 2.1) sides[s] = -sides[s]; side = sides[s]; } else sides[s] = 0;
         for (let r = 1; r < rows; r++) {
-          const k = a + r, px = x[k], py = y[k]; let nx = px + (px - ox[k]) * damp + wind * (r / rows), ny = py + (py - oy[k]) * damp + g;
-          if (R) {
-            const dx = nx - hx, dy = (ny - hy) * .72, d2 = dx * dx + dy * dy;
-            if (d2 < R * R) {
-              const d = Math.sqrt(d2) || .01, off = nx - x[a], free = Math.max(0, 1 - Math.abs(off) / slip), side = dx === 0 ? (s & 1 ? 1 : -1) : dx / d, hold = Math.sign(side) === Math.sign(off) ? free : 1;
-              nx += side * (R - d) * .34 * hold + mx * .05 * (1 - d / R); ny += my * .03 * (1 - d / R);
-            }
+          const k = a + r, px = x[k], py = y[k]; let nx = px + (px - ox[k]) * DRAG, ny = py + (py - oy[k]) * DRAG + g, lag = 0;
+          if (side) { // eased aside along the shape of a hand, never thrown
+            const dy = (ny - hy) / tall; if (dy > -1 && dy < 1) { const want = hx + side * R * Math.sqrt(1 - dy * dy), miss = (want - nx) * side; if (miss > 0) { const p = side * Math.min(1.5, miss * .045); nx += p; lag = p * .75; } }
           }
           // Keep the exact distance to the bead above; hand the reaction upwards.
           const qx = nx - x[k - 1], qy = ny - y[k - 1], f = len / (Math.hypot(qx, qy) || 1), cx = x[k - 1] + qx * f, cy = y[k - 1] + qy * f;
           if (r > 1) { ox[k - 1] += (cx - nx) * .82; oy[k - 1] += (cy - ny) * .82; }
-          ox[k] = px; oy[k] = py; x[k] = cx; y[k] = cy;
+          ox[k] = px + lag; oy[k] = py; x[k] = cx; y[k] = cy; const m = Math.abs(cx - px); if (m > moving) moving = m;
         }
       }
+      // Neighbours touch: a strand pushed into the next one leans on it.
+      for (let pass = 0; pass < 2; pass++) for (let q = 1; q < n; q++) {
+        const s = pass ? n - q : q, a = (s - 1) * rows, b = s * rows;
+        for (let r = 2; r < rows; r++) { const i = a + r, j = b + r, gapx = x[j] - x[i]; if (gapx >= near) continue; const e = Math.min(.35, (near - gapx) * .3), hit = (x[i] - ox[i]) - (x[j] - ox[j]); x[i] -= e; x[j] += e; ox[i] -= e * .85; ox[j] += e * .85; if (!pass && hit > .07 && gapx > near * .2) { this.hits++; if (hit > this.hard) { this.hard = hit; this.hitAt = s / n; this.hitY = r / rows; } } }
+      }
+      this.still = moving;
     }
-    settle() { for (let i = 0; i < 240; i++) this.step(STEP); }
-
-    // Sideways shove, used by scrolling, the character's landings and opening.
-    shake(power, at = null) { if (!this.ready || calm.matches) return; const { n, rows, ox } = this; for (let s = 0; s < n; s++) { const f = at === null ? 1 : Math.exp(-(((s / n - at) / .14) ** 2)); if (f < .02) continue; for (let r = 1; r < rows; r++) ox[s * rows + r] -= power * f * (r / rows) * (at === null ? 1 : Math.sin(r * .35 + s)); } this.lively = 80; }
+    settle() { for (let i = 0; i < 900; i++) this.step(STEP); this.hits = this.hard = 0; }
 
     draw() {
       const { canvas, dpr, n, rows, x, y, ox, shade, sprite, q, d, w } = this, c = canvas.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(dpr, 0, 0, dpr, SIDE * dpr, TOP * dpr);
       // Soft shadow the beads throw on the picture.
       c.strokeStyle = "rgba(6,5,10,.42)"; c.lineWidth = d * .9; c.lineJoin = "round"; c.beginPath();
       for (let s = 0; s < n; s++) { const a = s * rows; c.moveTo(x[a] + 4, y[a] + 6); for (let r = 2; r < rows; r += 2) c.lineTo(x[a + r] + 4, y[a + r] + 7); } c.stroke();
-      let parted = 0, crossed = 0, where = 0;
+      let parted = 0;
       for (let layer = 0; layer < 2; layer++) for (let s = layer; s < n; s += 2) {
         const a = s * rows, size = d * (layer ? 1.05 : .97), dim = layer ? 0 : 2;
-        for (let r = 0; r < rows; r++) { const k = a + r, v = Math.abs(x[k] - ox[k]), i = Math.max(0, Math.min(SHADES - 1, shade[k] - dim + (v > .35 ? Math.min(5, v * 2.4) : 0) | 0)); c.drawImage(sprite, i * q, 0, q, q, x[k] - size / 2, y[k] - size / 2, size, size); }
-        const mid = Math.abs(x[a + (rows * .55 | 0)] - this.anchor[s]) > d * 2.1 ? 1 : 0; parted += mid; if (mid && !this.pushed[s]) { crossed++; where += s / n; } this.pushed[s] = mid;
+        for (let r = 0; r < rows; r++) { const k = a + r, v = Math.abs(x[k] - ox[k]), i = Math.max(0, Math.min(SHADES - 1, shade[k] - dim + Math.min(4, v * 3.2) | 0)); c.drawImage(sprite, i * q, 0, q, q, x[k] - size / 2, y[k] - size / 2, size, size); }
+        parted += Math.abs(x[a + (rows * .55 | 0)] - this.anchor[s]) > d * 2.1 ? 1 : 0;
       }
       // Rod with turned ends.
       const rod = c.createLinearGradient(0, -13, 0, 1); rod.addColorStop(0, "#5a4335"); rod.addColorStop(.28, "#d9b899"); rod.addColorStop(.5, "#98765D"); rod.addColorStop(1, "#3a2b24"); c.fillStyle = rod; c.beginPath(); c.roundRect(-22, -13, w + 44, 14, 7); c.fill();
       for (const e of [-24, w + 24]) { const f = c.createRadialGradient(e - 3, -10, 1, e, -6, 11); f.addColorStop(0, "#f0d6bd"); f.addColorStop(.5, "#98765D"); f.addColorStop(1, "#33251f"); c.fillStyle = f; c.beginPath(); c.arc(e, -6, 10, 0, 7); c.fill(); }
-      const aim = Math.min(1, .2 + parted / n * 2.6 + this.gather * 1.1); this.lit += (aim - this.lit) * (calm.matches ? 1 : .1); this.host.style.setProperty("--lit", this.lit.toFixed(3));
-      if (crossed) window.sound?.beads(where / crossed, crossed);
+      const aim = Math.min(1, .2 + parted / n * 2.6 + this.gather * 1.1); this.lit += (aim - this.lit) * (calm.matches ? 1 : .06); this.settled = Math.abs(aim - this.lit) < .01; this.host.style.setProperty("--lit", this.lit.toFixed(3));
     }
 
+    // Glass on glass: only real contacts are heard, softly, never in a stream.
+    listen() {
+      if (!this.hits) return; const t = performance.now(), force = Math.min(1, this.hard * 1.15);
+      if (t > this.quiet && (this.hand || this.goal || force > .12)) { const b = this.host.getBoundingClientRect(), px = b.left + b.width * this.hitAt, py = b.top + b.height * this.hitY; this.quiet = t + 85 + Math.random() * 190; window.sound?.glass(px / innerWidth, .16 + force * .6, this.hitY); if (t > this.ping) { this.ping = t + 700; window.world?.touch(px, py, .1 + force * .12, "bead"); } }
+      this.hits = this.hard = 0;
+    }
+
+    // Shown: draw once and hang still. Simulating starts with a touch and ends at rest.
+    show() { if (this.ready || this.build()) { if (!calm.matches && !this.asleep) this.start(); } }
     start() {
-      if (this.running || calm.matches) return; if (!this.ready && !this.build()) return; this.running = true; let last = performance.now(), acc = 0, skip = 0;
+      if (this.running || calm.matches) return; if (!this.ready && !this.build()) return; this.running = true; this.asleep = false; let last = performance.now(), acc = 0;
       const tick = (t) => {
         if (!this.running) return; requestAnimationFrame(tick); if (document.hidden) { last = t; return; }
-        const gap = t - last; if (gap < 14) return;
-        // Idle strands only breathe: half rate is enough until someone touches them.
-        const idle = !this.hand && this.sweep < 0 && this.gather === this.goal && !(this.lively-- > 0); if (idle && (skip ^= 1) && gap < 30) return;
-        last = t; acc = Math.min(.05, acc + gap / 1000); while (acc >= STEP) { this.step(STEP); acc -= STEP; } this.draw();
+        const gap = t - last; if (gap < 14) return; last = t; acc = Math.min(.05, acc + gap / 1000); while (acc >= STEP) { this.step(STEP); acc -= STEP; } this.draw(); this.listen();
+        this.rest = !this.hand && this.gather === this.goal && this.still < .006 && this.settled ? this.rest + 1 : 0; if (this.rest > 20) { this.running = false; this.asleep = true; }
       };
       requestAnimationFrame(tick);
     }
     stop() { this.running = false; this.hand = null; }
-    open() { this.goal = 1; this.hand = null; this.sweep = -1; this.lively = 200; if (calm.matches) { this.gather = 1; this.settle(); this.draw(); return Promise.resolve(); } this.start(); this.shake(1.2); return new Promise((r) => setTimeout(r, 900)); }
-    close() { this.goal = calm.matches ? .42 : 0; this.lively = 240; if (calm.matches) { this.gather = .42; this.settle(); this.draw(); } }
-    invite() { if (!calm.matches && !this.hand) { this.sweep = 0; this.lively = 200; } }
+    open() { this.goal = 1; this.hand = null; if (calm.matches) { this.gather = 1; this.settle(); this.draw(); return Promise.resolve(); } this.wake(); return new Promise((r) => setTimeout(r, 1350)); }
+    close() { this.goal = calm.matches ? .42 : 0; if (calm.matches) { this.gather = .42; this.settle(); this.draw(); } else this.wake(); }
   };
 })();

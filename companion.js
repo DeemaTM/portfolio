@@ -311,7 +311,7 @@
 
   function plan() {
     const info = window.journeyInfo, vh = innerHeight, list = [], add = (at, get, more) => list.push({ at, get, ...more }); if (!info) return;
-    const last = $("hero-name").lastElementChild; add(0, () => { const b = last.getBoundingClientRect(), up = parseFloat(getComputedStyle(last).fontSize) * (b.height / (last.offsetHeight || 1)) * .13; return { x: rtl ? b.left + b.width * .2 : b.left + b.width * .86, y: b.top + up }; });
+    const last = $("hero-name").lastElementChild; add(0, () => { if (small.matches) { const b = $("hero-name").getBoundingClientRect(), f = parseFloat(getComputedStyle($("hero-name")).fontSize); return { x: b.left + b.width * (rtl ? .2 : .78), y: b.top + f * (rtl ? .3 : .16) }; } const b = last.getBoundingClientRect(), up = parseFloat(getComputedStyle(last).fontSize) * (b.height / (last.offsetHeight || 1)) * .13; return { x: rtl ? b.left + b.width * .2 : b.left + b.width * .86, y: b.top + up }; });
     info.stops.forEach((stop, i) => {
       if (info.flat()) { if (stop.host) add(info.scrollOf(i), on(stop.host, i % 2 ? .1 : .9, -12)); return; }
       const v = $("journey-view"), base = stop.host || stop.querySelector("h2"), side = stop.host ? (stop.classList.contains("flip") ? .12 : .88) : .8;
@@ -324,7 +324,7 @@
     // Through the biography: the letters make room for her (see glyphs.js).
     const walk = (p) => () => { const b = bio.getBoundingClientRect(), f = rtl ? 1 - p : p; return { x: b.left + b.width * (-.02 + f * 1.04), y: b.top + b.height * (.24 + .62 * p) + Math.sin(p * 7.5) * b.height * .16 + 46 }; };
     for (let i = 0; i <= 6; i++) add(y0 + run * (.06 + i / 6 * .88), walk(i / 6), { line: i > 0, wade: true });
-    const art = $("lab-art") || $("alarm"); add(top(art) - vh * .36, on(art, .84)); add(top($("steer")) - vh * .3, on($("steer").querySelector(".wheel") || $("steer"), .5, 6)); add(top($("crt")) - vh * .42, on($("hero-computer"), .5, 8));
+    const art = $("lab-art") || $("alarm"); add(top(art) - vh * .36, on(art, .84)); add(top($("steer")) - vh * .3, on($("steer").querySelector(".wheel") || $("steer"), .5, 6)); add(top($("guest-home")) - vh * .3, on($("guest-home"), .5, $("guest-home").offsetWidth * .06));
     add(top($("contact")) - vh * .1, on($("contact-title"), small.matches ? .84 : .72, 8)); add(top($("contact-links") || $("contact-actions")) - vh * .55, on($("contact-actions"), .93));
     route = list.sort((a, b) => a.at - b.at);
   }
@@ -344,7 +344,7 @@
     companion.style.width = w + "px"; companion.style.transform = "translate3d(" + (fx - w * .568) + "px," + (fy - h * .952) + "px,0) rotate(" + (turn + leaning) + "deg)"; companion.style.transformOrigin = "56.8% 95.2%";
     companion.dataset.pose = t > .03 && t < .97 || B.line ? "travel" : A.dock || B.dock ? "peek" : "idle"; companion.classList.toggle("wading", !!(A.wade && B.wade) || !!(B.wade && t > .6) || !!(A.wade && t < .4));
     spot.x = fx; spot.y = fy - h * .5; spot.r = w * (small.matches ? .78 : .74);
-    const now = t > .5 ? i + 1 : i; if (now !== leg) { leg = now; const place = route[leg]; if (!reducedMotion.matches && !place.line) setTimeout(() => { if (route[leg] !== place) return; hop(); setTimeout(() => place.stop?.curtain?.shake(2.4, place.along), 330); }, 260); }
+    const now = t > .5 ? i + 1 : i; if (now !== leg) { leg = now; const place = route[leg]; if (!reducedMotion.matches && !place.line) setTimeout(() => { if (route[leg] !== place) return; hop(); }, 260); }
   }
   const schedule = () => { if (!placeFrame) placeFrame = requestAnimationFrame(placeCompanion); };
   let planTimer = 0; const replan = () => { clearTimeout(planTimer); planTimer = setTimeout(() => { plan(); placeCompanion(); }, 120); };

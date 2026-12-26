@@ -4,14 +4,14 @@
 // an analyser so the current, the curtains and the sculpture can breathe with it.
 (() => {
   const $ = (id) => document.getElementById(id), ui = window.i18n.t, lang = window.i18n.lang, list = window.tracks || [];
-  const box = $("player"), play = $("player-play"), more = $("player-more"), mute = $("player-mute"), slider = $("player-volume"), level = $("player-level"), next = $("player-next"), fx = $("player-fx"), title = $("player-title"), wave = $("player-wave"), status = $("player-status");
+  const box = $("player"), play = $("player-play"), more = $("player-more"), mute = $("player-mute"), slider = $("player-volume"), level = $("player-level"), next = $("player-next"), fxBeads = $("player-beads"), fxKeys = $("player-keys"), title = $("player-title"), wave = $("player-wave"), status = $("player-status");
   if (!list.length) { box.hidden = true; return; }
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem("sound-" + k)) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem("sound-" + k, JSON.stringify(v)); } catch {} };
-  let ctx, music, duck, effects, scan, bins, track = Math.min(list.length - 1, Math.max(0, read("track", 0) | 0)), volume = Math.min(1, Math.max(0, read("volume", .6))), muted = !!read("muted", false), sfx = !!read("fx", false), wanted = false, failed = 0;
+  let ctx, music, duck, effects, scan, bins, track = Math.min(list.length - 1, Math.max(0, read("track", 0) | 0)), volume = Math.min(1, Math.max(0, read("volume", .6))), muted = !!read("muted", false), beadsOn = !!read("beads", true), keysOn = !!read("keys", true), wanted = false, failed = 0;
   const audio = new Audio(); audio.preload = "none"; audio.loop = true;
 
   function wire() { // needs a user gesture, so it is built on first use
-    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; ctx = new AC(); music = ctx.createGain(); duck = ctx.createGain(); effects = ctx.createGain(); effects.gain.value = .5; scan = ctx.createAnalyser(); scan.fftSize = 512; scan.smoothingTimeConstant = .82; bins = new Uint8Array(scan.frequencyBinCount); ctx.createMediaElementSource(audio).connect(scan); scan.connect(duck).connect(music).connect(ctx.destination); effects.connect(ctx.destination); apply(0); }
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; ctx = new AC(); music = ctx.createGain(); duck = ctx.createGain(); effects = ctx.createGain(); effects.gain.value = .9; scan = ctx.createAnalyser(); scan.fftSize = 512; scan.smoothingTimeConstant = .82; bins = new Uint8Array(scan.frequencyBinCount); ctx.createMediaElementSource(audio).connect(scan); scan.connect(duck).connect(music).connect(ctx.destination); effects.connect(ctx.destination); apply(0); }
     if (ctx.state === "suspended") ctx.resume(); return true;
   }
   // Loudness is heard on a curve, so the slider is squared.
@@ -20,7 +20,7 @@
     const on = wanted && !audio.paused; box.classList.toggle("is-playing", on); document.documentElement.classList.toggle("music-on", on); play.setAttribute("aria-pressed", on); play.setAttribute("aria-label", on ? ui.pause : ui.play);
     box.classList.toggle("is-muted", muted || volume === 0); mute.setAttribute("aria-pressed", muted); mute.setAttribute("aria-label", muted ? ui.unmute : ui.mute);
     const pc = Math.round(volume * 100); slider.value = pc; slider.style.setProperty("--v", pc + "%"); slider.setAttribute("aria-valuetext", muted ? ui.mute : pc + "%"); level.value = muted ? "0%" : pc + "%";
-    title.textContent = list[track].title[lang] || list[track].title.en; next.hidden = list.length < 2; next.setAttribute("aria-label", ui.nextTrack); more.setAttribute("aria-label", ui.openPlayer + ": " + title.textContent); fx.setAttribute("aria-pressed", sfx);
+    title.textContent = list[track].title[lang] || list[track].title.en; next.hidden = list.length < 2; next.setAttribute("aria-label", ui.nextTrack); more.setAttribute("aria-label", ui.openPlayer + ": " + title.textContent); fxBeads.setAttribute("aria-pressed", beadsOn); fxKeys.setAttribute("aria-pressed", keysOn); dispatchEvent(new Event("soundchange"));
   }
   function load() { const url = new URL(list[track].file, document.baseURI).href; if (audio.src !== url) audio.src = url; }
   async function begin() { status.textContent = ""; load(); wanted = true; wire(); try { await audio.play(); failed = 0; if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: title.textContent, artist: "Deema Almanea" }); } catch (e) { if (e.name !== "AbortError") { wanted = false; if (e.name === "NotSupportedError") status.textContent = ui.musicMissing; } } show(); }
@@ -32,7 +32,7 @@
   play.addEventListener("click", () => wanted && !audio.paused ? halt() : begin());
   slider.addEventListener("input", () => { volume = slider.value / 100; if (volume > 0) muted = false; save("volume", volume); save("muted", muted); apply(); show(); });
   mute.addEventListener("click", () => { muted = !muted; if (!muted && volume === 0) { volume = .4; save("volume", volume); } save("muted", muted); apply(); show(); });
-  next.addEventListener("click", skip); fx.addEventListener("click", () => { sfx = !sfx; save("fx", sfx); if (sfx) { wire(); tone(660, .12, .5); } show(); });
+  next.addEventListener("click", skip); fxBeads.addEventListener("click", () => window.sound.setBeads(!beadsOn)); fxKeys.addEventListener("click", () => window.sound.setKeys(!keysOn));
   more.addEventListener("click", () => { const open = box.classList.toggle("is-open"); more.setAttribute("aria-expanded", open); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && box.classList.contains("is-open")) { box.classList.remove("is-open"); more.setAttribute("aria-expanded", false); more.focus(); } });
   document.addEventListener("pointerdown", (e) => { if (!box.contains(e.target)) { box.classList.remove("is-open"); more.setAttribute("aria-expanded", false); } });
@@ -42,11 +42,19 @@
   document.addEventListener("play", (e) => { if (e.target.tagName === "VIDEO") quiet(true); }, true); for (const n of ["pause", "ended", "emptied"]) document.addEventListener(n, (e) => { if (e.target.tagName === "VIDEO") quiet(false); }, true); $("detail").addEventListener("close", () => quiet(false));
 
   // ---------- interaction sounds ----------
-  function tone(f, len, gain, type = "sine", pan = 0) { if (!sfx || !ctx || ctx.state !== "running") return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner?.(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain * .22, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g); if (p) { p.pan.value = pan; g.connect(p).connect(effects); } else g.connect(effects); o.start(t); o.stop(t + len + .02); }
-  const SCALE = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093]; let lastBead = 0;
+  // Pitches come from the chords of the track that is loaded, so a touch is
+  // always in tune with the music. Beads and keyboard have their own switches.
+  const NOTES = [[68, 70, 72, 75, 77, 80], [64, 67, 69, 71, 74, 76]], scale = () => NOTES[track % NOTES.length], hz = (m) => 440 * 2 ** ((m - 69) / 12), live = () => ctx && ctx.state === "running"; let ring = 0;
+  function voice(f, len, gain, pan, type = "sine") { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner?.(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .002); g.gain.exponentialRampToValueAtTime(.00005, t + len); o.connect(g); if (p) { p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p).connect(effects); } else g.connect(effects); o.start(t); o.stop(t + len + .02); o.onended = () => { g.disconnect(); p?.disconnect(); }; }
+  // One small glass bead against another: a few uneven partials that die quickly.
+  function glass(at = .5, power = .4, low = .5) { if (!beadsOn || !live() || ring > 7) return; ring++; setTimeout(() => ring--, 260); const s = scale(), f = hz(s[Math.random() * s.length | 0] + (low > .6 ? 24 : 36)) * (.994 + Math.random() * .012), v = .05 * Math.min(1, power) * (.7 + Math.random() * .5), pan = at * 1.4 - .7, soft = .7 + Math.random() * .6; voice(f, .26 * soft, v, pan); voice(f * 2.74, .11 * soft, v * .42, pan); voice(f * 5.18, .04, v * .16, pan); }
+  let hiss; // a soft key: felt-covered tap plus a little body
+  function key(wide) { if (!keysOn || !live()) return; const t = ctx.currentTime, f = ctx.createBiquadFilter(), g = ctx.createGain(), n = ctx.createBufferSource(); if (!hiss) { hiss = ctx.createBuffer(1, ctx.sampleRate * .06, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } n.buffer = hiss; n.playbackRate.value = .85 + Math.random() * .3; f.type = "bandpass"; f.frequency.value = (wide ? 900 : 1500) + Math.random() * 500; f.Q.value = .9; g.gain.setValueAtTime(.075 + Math.random() * .03, t); g.gain.exponentialRampToValueAtTime(.0002, t + .035); n.connect(f).connect(g).connect(effects); n.start(t); n.onended = () => g.disconnect(); voice((wide ? 128 : 172) + Math.random() * 26, .05, .05, 0); }
+  // Browsers allow sound only after a first tap or key; music still waits for play.
+  for (const n of ["pointerdown", "keydown"]) addEventListener(n, () => { if (beadsOn || keysOn) wire(); }, { passive: true });
   window.sound = {
-    beads(at, n) { const t = performance.now(); if (t - lastBead < 42) return; lastBead = t; tone(SCALE[Math.random() * 6 | 0] * (1 + Math.random() * .02), .11, Math.min(.6, .16 + n * .04), "triangle", at * 1.4 - .7); },
-    sweep() { SCALE.forEach((f, i) => setTimeout(() => tone(f, .3, .3, "triangle", i / 3 - .8), i * 55)); }, tick(f = 740) { tone(f, .07, .4); }, alarm(on) { tone(on ? 620 : 420, .28, .6, "square"); },
+    glass, key, sweep() { for (let i = 0; i < 5; i++) setTimeout(() => glass(i / 4, .4, i / 5), i * 95 + Math.random() * 40); }, tick() { glass(.5, .3); }, alarm(on) { if (beadsOn && live()) { voice(on ? 622 : 415, .4, .05, 0, "triangle"); voice(on ? 933 : 622, .3, .02, 0); } },
+    get keysOn() { return keysOn; }, get beadsOn() { return beadsOn; }, setKeys(on) { keysOn = !!on; save("keys", keysOn); if (on) { wire(); key(); } show(); }, setBeads(on) { beadsOn = !!on; save("beads", beadsOn); if (on) { wire(); glass(.5, .5); } show(); },
     toggle() { play.click(); return wanted; }, get playing() { return wanted && !audio.paused; }, get state() { return { volume, muted, track, time: audio.currentTime, paused: audio.paused, gain: music ? music.gain.value : null, energy: window.flow.energy }; }
   };
 

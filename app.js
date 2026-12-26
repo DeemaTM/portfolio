@@ -164,7 +164,7 @@ function curtainStop(entry, index, dye) {
   let busy = false;
   const enter = async () => {
     if (busy) return; busy = true; opened = curtain; dispatchEvent(new CustomEvent("projectopen", { detail: stop }));
-    const b = host.getBoundingClientRect(); window.flow.burst(b.left + b.width / 2, b.top + b.height / 2, 520, b.width * .5); window.sound?.sweep();
+    const b = host.getBoundingClientRect(); window.world.touch(b.left + b.width / 2, b.top + b.height / 2, 1, "open");
     await curtain.open(); if (opened === curtain) showDetail(entry, host); busy = false;
   };
   stop.addEventListener("click", (event) => { if (event.target.closest("a")) return; enter(); });
@@ -200,7 +200,6 @@ stopsList.forEach((stop, i) => {
   const b = element("button"); b.type = "button"; b.append(element("span", "", stop.entry.name)); b.addEventListener("click", () => goStop(i)); stop.dot = b; $("journey-index").append(b);
 });
 
-$("hero-computer").src = data.heroImage;
 $("hero-intro").textContent = data.intro;
 $("bio").append(element("span", "sr", data.profile.bio));
 $("id-role").textContent = data.profile.role;
@@ -266,7 +265,6 @@ function tilt(surface, target) {
   });
 }
 if (hoverable) tilt($("id-desk"), $("id-card"));
-window.openProject = (index) => { const stop = stopsList.filter((s) => s.entry)[index]; if (!stop) return false; showDetail(stop.entry); return true; };
 
 // ---------- the index: everything, one step away ----------
 const contents = $("contents");
@@ -274,7 +272,6 @@ const contents = $("contents");
   const block = (title, items) => { const s = element("section"), ul = element("ul"); s.append(element("h2", "", title), ul); for (const it of items) { const li = element("li"); li.append(it); ul.append(li); } $("contents-body").append(s); };
   const leave = (n) => { n.addEventListener("click", () => contents.close()); return n; };
   block(ui.pages, [...$("site-nav").querySelectorAll("a")].map((a) => { const n = element("a", "", a.textContent); n.href = a.getAttribute("href"); return leave(n); }));
-  block(ui.projects, stopsList.filter((s) => s.entry).map((s) => { const n = element("button", "", s.entry.name); n.type = "button"; n.addEventListener("click", () => { contents.close(); showDetail(s.entry); }); return n; }));
   const link = (label, href) => { const n = element("a", "", label); n.href = href; if (!/^(mailto|tel):/.test(href)) openInNewTab(n); return n; };
   block(ui.reach, [link(ui.cv, data.profile.cv), link(data.contact.email, "mailto:" + data.contact.email), Object.assign(link(data.contact.phone, "tel:" + data.contact.phone.replace(/[^+\d]/g, "")), { dir: "ltr" }), ...data.contact.links.map((l) => link(l.label, l.url))]);
 }
@@ -282,7 +279,7 @@ $("index-button").addEventListener("click", () => contents.showModal());
 contents.addEventListener("click", (e) => { if (e.target === contents) contents.close(); });
 
 // ---------- where we are ----------
-const places = [["top", $("top")], ["work", $("work")], ["studio", $("studio")], ["about", $("about")], ["lab", $("lab")], ["contact", $("contact")]];
+const places = [["top", $("top")], ["work", $("work")], ["studio", $("studio")], ["about", $("about")], ["lab", $("lab")], ["guestbook", $("guestbook")], ["contact", $("contact")]];
 const navLinks = [...$("site-nav").querySelectorAll("a")];
 let here = "", at = -1, queued = false, lastY = scrollY;
 const smooth = (v) => { const p = Math.min(1, Math.max(0, v)); return p * p * (3 - 2 * p); };
@@ -290,7 +287,7 @@ const ltr = document.documentElement.dir === "rtl" ? -1 : 1;
 
 function travel() {
   if (flat()) { stopsList.forEach((s) => { s.removeAttribute("style"); s.dataset.on = "1"; if (s.curtain && !s.curtain.ready) s.curtain.build(); }); return 0; }
-  const q = -journey.getBoundingClientRect().top / stepSize(), dy = Math.max(-60, Math.min(60, scrollY - lastY));
+  const q = -journey.getBoundingClientRect().top / stepSize();
   const near = q > -1.3 && q < stopsList.length + .3;
   stopsList.forEach((stop, i) => {
     let p = q - i; if (i === 0 && p < 0) p = 0; if (i === stopsList.length - 1 && p > 0) p = 0;
@@ -301,7 +298,7 @@ function travel() {
     const e = Math.sign(p) * smooth((Math.abs(p) - .2) / .62), far = e < 0 ? -e : 0, past = e > 0 ? e : 0, side = (stop.classList.contains("flip") ? -1 : 1) * ltr;
     stop.style.transform = "translate3d(" + (past * side * -9 - far * side * 5) + "vw," + (far * 7 - past * 3) + "vh,0) scale(" + (1 - far * .56 + past * .85) + ") rotateY(" + (past * side * 16) + "deg)";
     stop.style.opacity = 1 - Math.pow(Math.abs(e), 1.25); stop.style.zIndex = 50 - Math.round(Math.abs(p) * 20); stop.style.pointerEvents = Math.abs(p) < .45 ? "auto" : "none";
-    if (stop.curtain) { if (!stop.dataset.on) { stop.curtain.start(); stop.curtain.shake(1.1 * side); if (!stop.met && Math.abs(p) < .84) stop.met = setTimeout(() => stop.curtain.invite(), 900); } if (Math.abs(dy) > 3) stop.curtain.shake(dy * .012 * side); }
+    if (stop.curtain && !stop.dataset.on) stop.curtain.show(); // it hangs still until it is touched
     stop.dataset.on = "1";
   });
   return Math.max(0, Math.min(stopsList.length - 1, Math.round(q)));
@@ -326,7 +323,7 @@ function onScroll() {
   const hero = $("top"); hero.style.setProperty("--away", calm.matches ? 0 : Math.min(1, Math.max(0, scrollY / (innerHeight * .8))).toFixed(3));
   lastY = scrollY;
 }
-const arriving = [$("studio"), $("id-desk"), ...document.querySelectorAll(".bench-item,.crt,.contact-links,.contact .scene")];
+const arriving = [$("studio"), $("id-desk"), ...document.querySelectorAll(".bench-item,.guest-in,.contact-links,.contact .scene")];
 const queue = () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } };
 addEventListener("scroll", queue, { passive: true }); addEventListener("resize", queue); calm.addEventListener("change", () => location.reload());
 new ResizeObserver(queue).observe(document.body);
@@ -337,7 +334,7 @@ if (location.hash === "#archive") setTimeout(() => $("archive").scrollIntoView()
 document.querySelectorAll("canvas.scene").forEach((canvas) => window.ascii.mountScene(canvas, canvas.dataset.scene));
 
 // The studio is heavy, so it is fetched only when the visitor gets close.
-new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); import("./studio.js?v=49").catch((err) => { console.error(err); window.studioFallback?.(); }); } }, { rootMargin: "900px" }).observe($("studio"));
+new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); import("./studio.js?v=50").catch((err) => { console.error(err); window.studioFallback?.(); }); } }, { rootMargin: "2600px" }).observe($("studio"));
 
 // ---------- pointer ring ----------
 if (hoverable && matchMedia("(pointer: fine)").matches) {

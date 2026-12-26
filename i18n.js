@@ -8,8 +8,8 @@
       skip: "Skip to work", brand: "Deema Almanea home", nav: "Main navigation",
       navWork: "Work", navArchive: "Archive", navAbout: "About", navLab: "Lab",
       heroTop1: "PERSONAL PORTFOLIO", heroTop2: "AI / XR / CREATIVE TECH",
-      heroFirst: "DEEMA", heroLast: "ALMANEA",
-      heroAlt: "Lilac retro CRT computer with an acid-green pixel star on its screen",
+      heroFirst: "DeemA", heroLast: "Almanea",
+      heroAlt: "Translucent lilac retro computer lit in teal",
       explore: "Explore work",
       workEyebrow: "PORTFOLIO / TECHNICAL PROJECTS", workTitle: "Selected work<span>.</span>",
       workSub: "XR games, Arabic NLP, and software projects.",
@@ -26,25 +26,23 @@
       role1: "AI STUDENT", role2: "XR DEVELOPER", role3: "CREATIVE TECHNOLOGIST",
       open: "Open project", next: "Next project",
       navStudio: "3D Studio", index: "Index", indexClose: "Close index", projects: "Projects", pages: "Places", reach: "Contact",
-      hintMouse: "Move through the beads. Click to open.", hintTouch: "Drag across the beads. Tap to open.",
+      hintMouse: "Run your hand slowly through the beads. Click to open.", hintTouch: "Draw a finger through the beads. Tap to open.",
       studioTitle: "3D Studio<span>.</span>", studioSub: "Where my 3D models will live.",
       studioAlt: "Decorative sculpture. Drag or use the arrow keys to turn it.",
-      studioNote: "This sculpture is decoration made for this page, not one of my projects. Drag it to turn it, click it to open it.",
       studioFail: "3D needs WebGL, which is not available here. This is the version drawn in characters.",
-      studio: { form: "Open", light: "Light", solid: "Solid", clay: "Clay", wire: "Wireframe", look: "Surface", sculpture: "Studio sculpture" },
+      studio: { solid: "Solid", clay: "Clay", wire: "Wireframe", look: "Surface", sculpture: "Studio sculpture" },
       alarmOn: "Trigger the alarm", alarmOff: "Reset the alarm", wheel: "Steering wheel. Turn it to bend the current behind the page.",
-      music: "Music", volume: "Volume", play: "Play music", pause: "Pause music", mute: "Mute", unmute: "Unmute", nextTrack: "Next track", sfx: "Sound effects", openPlayer: "Music controls",
+      music: "Music", volume: "Volume", play: "Play music", pause: "Pause music", mute: "Mute", unmute: "Unmute", nextTrack: "Next track", openPlayer: "Music controls",
       musicMissing: "This track could not be loaded.",
-      crtTitle: "This one still boots.", crtText: "Click the computer, or type help anywhere on the page.",
-      termTitle: "Terminal", termOpen: "Open terminal", termClose: "Close terminal", termInput: "Command",
-      term: {
-        hello: "Welcome. Type help to see what works here.",
-        help: [["about", "who I am"], ["projects", "list the work"], ["open 1", "open a project by number"], ["archive", "go to the archive"], ["lab", "go to the lab"], ["studio", "go to the 3D studio"], ["say hello", "write it with the characters"], ["music", "play or pause the music"], ["contact", "ways to reach me"], ["cv", "open my CV"], ["lang", "switch to Arabic"], ["clear", "empty the screen"], ["exit", "close the terminal"]],
-        hint: "There is one more command. It needs permission.",
-        unknown: "command not found: ", tryHelp: "Try help.", noProject: "No project with that number. Try projects.",
-        going: "Going there now.", denied: "Permission denied. Did you mean sudo deema?",
-        sudo: ["Permission granted.", "You found the hidden part. Thank you for looking closely.", "She is happy you are here."]
+      beadSound: "Beads", keySound: "Keys", soundsLabel: "Interaction sounds",
+      guest: {
+        topics: { deema: "About Deema", site: "About the website", projects: "About my projects", general: "General message" },
+        empty: "Write a few words first.", thanks: "Thank you.", thanksName: "Thank you, {name}.", subject: "Guestbook",
+        kept: "Your note is saved in this browser only. It has not reached me yet: send it by email if you want me to read it.", notKept: "This browser could not save your note. Send it by email so it reaches me.", delivered: "Your note has reached me.", remove: "Remove this note"
       },
+      guestTitle: "Guestbook<span>.</span>", guestSub: "Tell me what you think of the work, the site, or just say hello.", guestOpen: "Write a note", guestClose: "Close the guestbook", guestIdle: "Leave a note",
+      guestName: "Name (optional)", guestTopic: "About", guestMessage: "Message", guestSend: "Leave the note", guestMail: "Send by email", guestAgain: "Write another", guestPages: "Saved in this browser",
+      topicDeema: "About Deema", topicSite: "About the website", topicProjects: "About my projects", topicGeneral: "General message",
       toggleLabel: "عربي", toggleLang: "ar",
       chatter: { hover: ":3", idle: ["nya~", ":3"], tap: ["nya~", "hi!", ":3", "♡", "✦"] }
     },
@@ -54,7 +52,7 @@
       navWork: "الأعمال", navArchive: "الأرشيف", navAbout: "نبذة", navLab: "المختبر",
       heroTop1: "معرض أعمال شخصي", heroTop2: "ذكاء اصطناعي / واقع ممتد / تقنية إبداعية",
       heroFirst: "ديما", heroLast: "المانع",
-      heroAlt: "حاسوب CRT كلاسيكي بلون الليلك، وعلى شاشته نجمة بكسل خضراء فسفورية",
+      heroAlt: "حاسوب كلاسيكي شفّاف بلون الليلك بإضاءة تركوازية",
       explore: "استكشف أعمالي",
       workEyebrow: "معرض الأعمال / مشاريع تقنية", workTitle: "أعمال مختارة<span>.</span>",
       workSub: "ألعاب واقع ممتد، ومعالجة اللغة العربية، ومشاريع برمجية.",
@@ -71,25 +69,23 @@
       role1: "طالبة ذكاء اصطناعي", role2: "مطوّرة واقع ممتد", role3: "مطوّرة تقنيات إبداعية",
       open: "افتح المشروع", next: "المشروع التالي",
       navStudio: "استوديو 3D", index: "الفهرس", indexClose: "إغلاق الفهرس", projects: "المشاريع", pages: "الأماكن", reach: "التواصل",
-      hintMouse: "حرّك المؤشر بين الخرز، واضغط لتفتح.", hintTouch: "اسحب إصبعك على الخرز، واضغط لتفتح.",
+      hintMouse: "مرّر المؤشر ببطء بين الخرز، واضغط لتفتح.", hintTouch: "مرّر إصبعك بين الخرز، واضغط لتفتح.",
       studioTitle: "استوديو 3D<span>.</span>", studioSub: "هنا ستعيش مجسّماتي ثلاثية الأبعاد.",
       studioAlt: "منحوتة زخرفية. اسحبها أو استخدم الأسهم لتديرها.",
-      studioNote: "هذه المنحوتة زخرفة صُنعت لهذه الصفحة، وليست من مشاريعي. اسحبها لتديرها، واضغط عليها لتتفتّح.",
       studioFail: "العرض ثلاثي الأبعاد يحتاج إلى WebGL، وهو غير متاح هنا. هذه نسخة مرسومة بالرموز.",
-      studio: { form: "التفتّح", light: "الإضاءة", solid: "مصمت", clay: "طين", wire: "شبكي", look: "السطح", sculpture: "منحوتة الاستوديو" },
+      studio: { solid: "مصمت", clay: "طين", wire: "شبكي", look: "السطح", sculpture: "منحوتة الاستوديو" },
       alarmOn: "شغّل الإنذار", alarmOff: "أوقف الإنذار", wheel: "مقود. أدِره لتغيّر اتجاه التيار خلف الصفحة.",
-      music: "الموسيقى", volume: "مستوى الصوت", play: "شغّل الموسيقى", pause: "أوقف الموسيقى مؤقتًا", mute: "كتم الصوت", unmute: "إلغاء الكتم", nextTrack: "المقطع التالي", sfx: "المؤثرات الصوتية", openPlayer: "عناصر الموسيقى",
+      music: "الموسيقى", volume: "مستوى الصوت", play: "شغّل الموسيقى", pause: "أوقف الموسيقى مؤقتًا", mute: "كتم الصوت", unmute: "إلغاء الكتم", nextTrack: "المقطع التالي", openPlayer: "عناصر الموسيقى",
       musicMissing: "تعذّر تحميل هذا المقطع.",
-      crtTitle: "هذا الحاسوب ما زال يعمل.", crtText: "اضغط على الحاسوب، أو اكتب help في أي مكان من الصفحة.",
-      termTitle: "الطرفية", termOpen: "افتح الطرفية", termClose: "أغلق الطرفية", termInput: "أمر",
-      term: {
-        hello: "أهلًا بك. اكتب help لعرض الأوامر المتاحة.",
-        help: [["about", "من أنا"], ["projects", "قائمة المشاريع"], ["open 1", "افتح مشروعًا برقمه"], ["archive", "انتقل إلى الأرشيف"], ["lab", "انتقل إلى المختبر"], ["studio", "انتقل إلى الاستوديو"], ["say hello", "اكتبها بالرموز"], ["music", "شغّل الموسيقى أو أوقفها"], ["contact", "طرق التواصل معي"], ["cv", "افتح سيرتي الذاتية"], ["lang", "بدّل إلى الإنجليزية"], ["clear", "امسح الشاشة"], ["exit", "أغلق الطرفية"]],
-        hint: "يوجد أمر إضافي، لكنه يحتاج إلى صلاحية.",
-        unknown: "أمر غير معروف: ", tryHelp: "جرّب help.", noProject: "لا يوجد مشروع بهذا الرقم. جرّب projects.",
-        going: "ننتقل إلى هناك الآن.", denied: "لا تملك الصلاحية. هل تقصد sudo deema؟",
-        sudo: ["تم منح الصلاحية.", "وجدت الجزء المخفي. شكرًا لأنك دقّقت النظر.", "هي سعيدة بوجودك هنا."]
+      beadSound: "الخرز", keySound: "المفاتيح", soundsLabel: "أصوات التفاعل",
+      guest: {
+        topics: { deema: "عن ديما", site: "عن الموقع", projects: "عن مشاريعي", general: "رسالة عامة" },
+        empty: "اكتب بضع كلمات أولًا.", thanks: "شكرًا لك.", thanksName: "شكرًا لك، {name}.", subject: "سجل الزوّار",
+        kept: "رسالتك محفوظة في هذا المتصفح فقط ولم تصلني بعد. أرسلها بالبريد إذا أردت أن أقرأها.", notKept: "تعذّر حفظ رسالتك في هذا المتصفح. أرسلها بالبريد لتصلني.", delivered: "وصلتني رسالتك.", remove: "احذف هذه الرسالة"
       },
+      guestTitle: "سجل الزوّار<span>.</span>", guestSub: "شاركني رأيك في أعمالي أو في الموقع، أو اترك تحية.", guestOpen: "اكتب رسالة", guestClose: "إغلاق سجل الزوّار", guestIdle: "اترك رسالة",
+      guestName: "الاسم (اختياري)", guestTopic: "الموضوع", guestMessage: "الرسالة", guestSend: "اترك الرسالة", guestMail: "أرسلها بالبريد", guestAgain: "اكتب رسالة أخرى", guestPages: "محفوظة في هذا المتصفح",
+      topicDeema: "عن ديما", topicSite: "عن الموقع", topicProjects: "عن مشاريعي", topicGeneral: "رسالة عامة",
       toggleLabel: "English", toggleLang: "en",
       chatter: { hover: ":3", idle: ["مياو~", ":3"], tap: ["مياو~", "هلا!", ":3", "♡", "✦"] }
     }
@@ -106,6 +102,8 @@
   for (const node of document.querySelectorAll("[data-i18n-aria]")) node.setAttribute("aria-label", t[node.dataset.i18nAria]);
   for (const node of document.querySelectorAll("[data-i18n-alt]")) node.alt = t[node.dataset.i18nAlt];
 
+  for (const [id, key] of [["guest-name", "guestName"], ["guest-message", "guestMessage"]]) { const n = document.getElementById(id); n.placeholder = t[key]; n.setAttribute("aria-label", t[key]); }
+
   const toggle = document.getElementById("lang-toggle");
   if (toggle) {
     toggle.textContent = t.toggleLabel;
@@ -113,5 +111,6 @@
     toggle.hreflang = t.toggleLang;
     toggle.href = t.toggleLang === "ar" ? "?lang=ar" : location.pathname;
   }
+  for (const n of document.querySelectorAll(".lang-mark")) n.textContent = lang === "ar" ? "ع" : "E";
   document.documentElement.classList.add("i18n-ready");
 })();
