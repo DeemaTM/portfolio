@@ -333,7 +333,7 @@ if (location.hash === "#archive") setTimeout(() => $("archive").scrollIntoView()
 document.querySelectorAll("canvas.scene").forEach((canvas) => window.ascii.mountScene(canvas, canvas.dataset.scene));
 
 // The studio is heavy, so it is fetched only when the visitor gets close.
-new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); import("./studio.js?v=50").catch((err) => { console.error(err); window.studioFallback?.(); }); } }, { rootMargin: "2600px" }).observe($("studio"));
+new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); import("./studio.js?v=51").catch((err) => { console.error(err); window.studioFallback?.(); }); } }, { rootMargin: "2600px" }).observe($("studio"));
 
 // ---------- pointer ring ----------
 if (hoverable && matchMedia("(pointer: fine)").matches) {
