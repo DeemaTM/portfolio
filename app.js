@@ -314,9 +314,7 @@ function onScroll() {
   if (stop !== at) { at = stop; stopsList.forEach((s, i) => s.dot?.setAttribute("aria-current", i === at)); $("journey-index").classList.toggle("on", !!stopsList[at]?.entry); }
   if (place !== here) {
     here = place; window.flow.set(here); document.documentElement.dataset.place = here;
-    let label = "";
-    for (const a of navLinks) { const on = a.getAttribute("href") === "#" + here; if (on) { a.setAttribute("aria-current", "true"); label = a.textContent; if (hoverable) window.ascii.scramble(a); } else a.removeAttribute("aria-current"); }
-    $("index-label").textContent = label && matchMedia("(max-width: 860px)").matches ? label : ui.index;
+    for (const a of navLinks) { const on = a.getAttribute("href") === "#" + here; if (on) { a.setAttribute("aria-current", "true"); if (hoverable) window.ascii.scramble(a); } else a.removeAttribute("aria-current"); }
     dispatchEvent(new CustomEvent("sectionchange", { detail: here }));
   }
   // Each scene arrives in its own way; CSS turns these numbers into movement.

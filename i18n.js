@@ -50,7 +50,7 @@
       guestTitle: "Guestbook<span>.</span>", guestSub: "Tell me what you think of the work, the site, or just say hello.", guestOpen: "Write a note", guestClose: "Close the guestbook", guestIdle: "Leave a note",
       guestName: "Name (optional)", guestTopic: "About", guestMessage: "Message", guestSend: "Leave the note", guestMail: "Send by email", guestAgain: "Write another", guestPages: "Saved in this browser",
       topicDeema: "About Deema", topicSite: "About the website", topicProjects: "About my projects", topicGeneral: "General message",
-      toggleLabel: "عربي", toggleLang: "ar",
+      toggleLabel: "ع", toggleName: "العربية", toggleLang: "ar",
       chatter: { hover: ":3", idle: ["nya~", ":3"], tap: ["nya~", "hi!", ":3", "♡", "✦"] }
     },
     ar: {
@@ -100,7 +100,7 @@
       guestTitle: "سجل الزوّار<span>.</span>", guestSub: "شاركني رأيك في أعمالي أو في الموقع، أو اترك تحية.", guestOpen: "اكتب رسالة", guestClose: "إغلاق سجل الزوّار", guestIdle: "اترك رسالة",
       guestName: "الاسم (اختياري)", guestTopic: "الموضوع", guestMessage: "الرسالة", guestSend: "اترك الرسالة", guestMail: "أرسلها بالبريد", guestAgain: "اكتب رسالة أخرى", guestPages: "محفوظة في هذا المتصفح",
       topicDeema: "عن ديما", topicSite: "عن الموقع", topicProjects: "عن مشاريعي", topicGeneral: "رسالة عامة",
-      toggleLabel: "English", toggleLang: "en",
+      toggleLabel: "E", toggleName: "English", toggleLang: "en",
       chatter: { hover: ":3", idle: ["مياو~", ":3"], tap: ["مياو~", "هلا!", ":3", "♡", "✦"] }
     }
   };
@@ -122,10 +122,10 @@
   const toggle = document.getElementById("lang-toggle");
   if (toggle) {
     toggle.textContent = t.toggleLabel;
+    toggle.setAttribute("aria-label", t.toggleName);
     toggle.lang = t.toggleLang;
     toggle.hreflang = t.toggleLang;
     toggle.href = t.toggleLang === "ar" ? "?lang=ar" : location.pathname;
   }
-  for (const n of document.querySelectorAll(".lang-mark")) n.textContent = lang === "ar" ? "ع" : "E";
   document.documentElement.classList.add("i18n-ready");
 })();

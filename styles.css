@@ -49,8 +49,7 @@ img{max-width:100%}
 .site-header nav a::before{content:"";position:absolute;left:50%;bottom:.35rem;width:5px;height:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 12px 2px var(--teal);scale:0;translate:-50% 0;transition:scale .4s var(--ease)}
 .site-header nav a[aria-current]::before{scale:1}
 .index-button,.lang-toggle{font:500 .875rem/1 var(--mono);min-height:44px;display:inline-flex;align-items:center;gap:.7rem;padding:0 .9rem;background:#100f1699;border:1px solid #453d58;transition:border-color .2s,color .2s}
-.index-button .lang-mark{margin-inline-start:-.2rem}
-.index-button i{width:15px;height:7px;border-block:1.5px solid var(--teal)}
+.lang-toggle{justify-content:center;width:46px;padding:0;font:900 1.3rem/1 "Elsie",Georgia,serif;color:var(--teal)}
 .index-button:hover,.lang-toggle:hover{border-color:var(--teal);color:var(--teal)}
 
 /* ---------- buttons ---------- */
@@ -370,7 +369,6 @@ figcaption{margin-top:.7rem;font:400 .875rem/1.5 var(--mono);color:var(--muted)}
 .guest-friend{position:absolute;bottom:3%;inset-inline-end:max(3vw,calc(50% - 640px));width:clamp(90px,10vw,140px);height:auto;overflow:visible;opacity:0;transition:opacity .6s .3s;filter:drop-shadow(0 0 1px #cbb9ff) drop-shadow(0 0 9px #43d6c55c);animation:companion-idle 4s ease-in-out infinite;transform-origin:50% 82%}
 .guest.on .guest-friend{opacity:1}.guest-friend.is-happy{animation:companion-walk .8s ease-in-out infinite}
 .index-title{display:inline-flex;align-items:center;gap:.6rem}
-.lang-mark{font:900 1.25rem/1 "Elsie","Aref Ruqaa",Georgia,serif;color:var(--teal);text-shadow:0 0 14px #43d6c580}
 
 /* ---------- tablets and phones: their own composition ---------- */
 @media(max-width:1080px){.site-header nav a{padding-inline:.5rem}.site-header nav a[href="#archive"],.site-header nav a[href="#lab"]{display:none}}
@@ -437,8 +435,8 @@ html[lang="ar"] :is(.card-title,.guest-done strong,.bench-text h3,.next-project 
 html[lang="ar"] .bio{line-height:1.8;font-weight:700}
 html[lang="ar"] .detail-copy{line-height:1.75}
 html[lang="ar"] :is(.brand,.id-name,.contact-method strong){font-family:"Space Grotesk",Arial,sans-serif}
-html[lang="ar"] :is(.brand span,.lang-toggle,.player-level){font-family:"IBM Plex Mono",Consolas,monospace}
-.lang-toggle:lang(ar){font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
+html[lang="ar"] :is(.brand span,.player-level){font-family:"IBM Plex Mono",Consolas,monospace}
+.lang-toggle:lang(ar){font:700 1.45rem/1 "Aref Ruqaa",Georgia,serif}
 
 /* ---------- calm version: nothing travels, everything is simply there ---------- */
 @media(prefers-reduced-motion:reduce){

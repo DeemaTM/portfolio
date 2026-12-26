@@ -6,4 +6,4 @@
 //   url: Project URL, https://xxxx.supabase.co
 //   key: the PUBLISHABLE key, sb_publishable_...
 // Never put a secret key (sb_secret_... or service_role) here. Everyone can read this file.
-window.cloudConfig ??= { url: "", key: "" };
+window.cloudConfig ??= { url: "https://eaqfthlvduiscxgojyid.supabase.co", key: "sb_publishable_lZQxAFTT74GX09e-RieYIQ_g41EwLIA" };
