@@ -5,7 +5,8 @@
   const OFF = "stats-off", off = () => { try { return localStorage.getItem(OFF) === "1"; } catch { return false; } };
   const box = document.getElementById("privacy"), sw = document.getElementById("privacy-count"), asked = navigator.globalPrivacyControl === true || navigator.doNotTrack === "1";
   document.querySelectorAll("[data-cloud]").forEach((n) => { n.hidden = !window.cloud.ready; });
-  document.querySelectorAll(".privacy-open").forEach((b) => b.addEventListener("click", () => box.showModal())); box.addEventListener("click", (e) => { if (e.target === box || e.target.closest(".privacy-close")) box.close(); });
+  // The notice folds out inside the footer, and only when asked. It never covers the page.
+  const tab = document.getElementById("privacy-open"); tab.addEventListener("click", () => { box.hidden = !box.hidden; tab.setAttribute("aria-expanded", !box.hidden); if (!box.hidden) box.scrollIntoView({ block: "center", behavior: window.ascii.reduce.matches ? "auto" : "smooth" }); });
   sw.checked = !off() && !asked; sw.disabled = asked; sw.addEventListener("change", () => { try { sw.checked ? localStorage.removeItem(OFF) : localStorage.setItem(OFF, "1"); } catch {} });
   const live = () => window.cloud.ready && !asked && !off() && (window.cloud.local || !/^(localhost|127\.|\[)/.test(location.host));
   let ref = ""; try { const u = new URL(document.referrer); if (u.host !== location.host) ref = u.hostname || u.host; } catch {} // the site's name only, never the full address

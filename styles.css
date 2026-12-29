@@ -75,13 +75,12 @@ h2 span{color:var(--teal)}
 .hero-in{position:sticky;top:0;height:100svh;overflow:clip;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:1rem;padding:88px var(--gutter) 96px}
 .hero-top{display:flex;justify-content:space-between;gap:1rem;font:500 .8125rem/1.4 var(--mono);color:var(--muted)}
 h1{align-self:center;width:max-content;white-space:nowrap;font-family:var(--name);font-weight:900;font-size:calc(min(14vw,38svh)*var(--fit,1));line-height:1.12;letter-spacing:0;transform:scale(calc(1 + var(--away,0)*.5));transform-origin:30% 50%}
-.hero-bottom{display:grid;grid-template-columns:1fr auto;align-items:end;gap:.4rem 2rem}
+.hero-bottom{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.4rem 2rem}
 .roles{display:flex;flex-wrap:wrap;gap:.1rem .9rem;font:600 clamp(1.05rem,2.1vw,1.7rem)/1.35 var(--mono);text-shadow:0 0 16px var(--bg)}
 .roles i{color:var(--brown);font-style:normal}
 .roles span{animation:role 7.5s infinite}.roles span:nth-of-type(2){animation-delay:2.5s}.roles span:nth-of-type(3){animation-delay:5s}
 @keyframes role{0%,32%{color:var(--teal)}38%,96%{color:var(--text)}}
-#hero-intro{color:#c9c1d6;max-width:56ch}
-.hero-bottom .button{grid-column:2;grid-row:1/3}
+.hero-bottom .button{grid-column:2}
 .js .late{opacity:0;transition:opacity 1s}
 .js .is-formed .late{opacity:calc(1 - var(--away,0)*1.7);transition:opacity .25s}
 .js .is-formed .hero-bottom{translate:0 calc(var(--away,0)*60px)}
@@ -220,7 +219,7 @@ body:has(dialog[open]:not(.guest)) .companion{visibility:hidden}
 .contact-actions{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.3rem}
 .contact-actions:empty{display:none}
 #contact-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));margin-top:2rem}
-footer.shell{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:12svh;padding-block:1.4rem 104px;color:var(--muted);font:500 .875rem/1.4 var(--mono)}
+footer.shell{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-top:12svh;padding-block:1.4rem 104px;color:var(--muted);font:500 .875rem/1.4 var(--mono)}
 footer a{padding-block:.8rem}footer a:hover{color:var(--teal)}
 
 /* ---------- music ---------- */
@@ -296,11 +295,11 @@ figcaption{margin-top:.7rem;font:400 .875rem/1.5 var(--mono);color:var(--muted)}
 /* ---------- guestbook ---------- */
 #guest-website{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .sending .screen{animation:sending 1.1s ease-in-out infinite alternate}@keyframes sending{to{filter:brightness(1.35)}}
-.guest-rule{margin-top:1.1rem;font-size:.9375rem;color:#b9aed6}.privacy-open{background:none;border:0;padding:12px 4px;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.privacy-open:hover{color:var(--teal)}
+.privacy-open{background:none;border:0;padding:12px 4px;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.privacy-open:hover{color:var(--teal)}
 .wall{padding-top:clamp(3rem,8vh,6rem)}.wall h3{font:500 .9375rem/1.4 var(--mono);color:var(--sand);margin-bottom:1.4rem}.wall ul{list-style:none;margin:0;padding:0;columns:3 280px;column-gap:clamp(1.6rem,3.5vw,3.4rem)}
 .wall li{break-inside:avoid;padding:1.15rem 0 1.35rem;border-top:1px solid #4b3f7a}.wall li p{font-size:1.125rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.wall small{display:block;margin-top:.6rem;font:500 .8125rem/1.4 var(--mono);color:#b9aed6}
 #wall-error{color:#ffd2b0}#wall-error button{background:none;border:0;padding:12px 4px;font:inherit;color:var(--teal);text-decoration:underline;cursor:pointer}#wall-more{margin-top:1.4rem}
-.privacy{width:min(620px,92vw);max-height:86dvh;margin:auto;padding:0;border:1px solid #4b3f7a;border-radius:18px;background:#191620;color:#EAE5F2;overflow:auto}.privacy::backdrop{background:#0b0a10c9}.privacy-in{padding:clamp(1.4rem,4vw,2.4rem);display:grid;gap:1rem;line-height:1.6}.privacy h2{font-size:1.9rem;width:auto}.privacy label{display:flex;align-items:center;gap:.7rem;min-height:44px;cursor:pointer}.privacy input{width:20px;height:20px;accent-color:#43D6C5}.privacy .button{justify-self:start}
+.privacy{flex-basis:100%;display:grid;gap:.8rem;padding:1.2rem 0 .4rem;border-top:1px solid #4b3f7a;color:#c9c1d6;font:400 .9375rem/1.6 var(--body)}.privacy p{max-width:78ch}.privacy label{display:flex;align-items:center;gap:.7rem;min-height:44px;cursor:pointer;color:var(--text)}.privacy input{width:20px;height:20px;accent-color:#43D6C5}
 .guestbook{position:relative;padding-block:16svh 4svh;overflow-x:clip}
 .guest-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(2rem,5vw,5rem);align-items:center}
 .guest-text{justify-self:start;translate:0 calc((1 - var(--in,1))*60px)}
@@ -376,11 +375,12 @@ figcaption{margin-top:.7rem;font:400 .875rem/1.5 var(--mono);color:var(--muted)}
   .site-header{height:60px}
   .site-header nav{display:none}
   .index-button{margin-inline-start:auto}
+  .guest-home{margin-top:3.4rem}
   .hero{height:170svh}
   .hero-in{padding-top:74px;padding-bottom:84px}
   h1{white-space:normal;line-height:1.02;font-size:calc(min(27vw,24svh)*var(--fit,1))}h1 span{display:block}
-  .hero-bottom{grid-template-columns:1fr;gap:.6rem}
-  .hero-bottom .button{grid-column:1;grid-row:auto;justify-self:start}
+  .hero-bottom{grid-template-columns:1fr;gap:1.1rem}
+  .hero-bottom .button{grid-column:1;justify-self:start}
   .roles{flex-direction:column;gap:.05rem}.roles i{display:none}
   h2,.contact h2{font-size:clamp(2.9rem,15.5vw,7rem)}
   .about h2{font-size:clamp(3.6rem,24vw,10rem)}

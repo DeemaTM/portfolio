@@ -201,7 +201,6 @@ stopsList.forEach((stop, i) => {
   const b = element("button"); b.type = "button"; b.append(element("span", "", stop.entry.name)); b.addEventListener("click", () => goStop(i)); stop.dot = b; $("journey-index").append(b);
 });
 
-$("hero-intro").textContent = data.intro;
 $("bio").append(element("span", "sr", data.profile.bio));
 $("id-role").textContent = data.profile.role;
 if (data.profile.portrait) {
@@ -333,7 +332,7 @@ if (location.hash === "#archive") setTimeout(() => $("archive").scrollIntoView()
 document.querySelectorAll("canvas.scene").forEach((canvas) => window.ascii.mountScene(canvas, canvas.dataset.scene));
 
 // The studio is heavy, so it is fetched only when the visitor gets close.
-new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); import("./studio.js?v=51").catch((err) => { console.error(err); window.studioFallback?.(); }); } }, { rootMargin: "2600px" }).observe($("studio"));
+new IntersectionObserver((e, o) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); import("./studio.js?v=52").catch((err) => { console.error(err); window.studioFallback?.(); }); } }, { rootMargin: "2600px" }).observe($("studio"));
 
 // ---------- pointer ring ----------
 if (hoverable && matchMedia("(pointer: fine)").matches) {

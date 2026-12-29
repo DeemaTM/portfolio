@@ -4,7 +4,6 @@ const onlySNSD = "https://onlysnsd1.blogspot.com/?m=1";
 window.portfolio = {
   heroImage: "assets/retro-crt.webp",
   companion: true, // animated chibi cat in companion.js; set to false to hide it
-  intro: "Deema Almanea · XR / VR developer and AI agent developer.",
   profile: {
     role: "XR / VR · AI agents",
     bio: "I’m an XR and VR developer and an AI agent developer studying Artificial Intelligence at Princess Nourah bint Abdulrahman University. I build interactive experiences in Unity and experiment with hardware that connects physical controls to digital environments. My creative work spans UI and web design, photo and video editing, and translation, with close attention to wording, subtitle timing, and synchronization.",

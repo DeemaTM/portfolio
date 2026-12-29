@@ -42,8 +42,8 @@
         refused: { empty: "Write a few words first.", long: "That note is a little too long.", fast: "That was quick. Wait a moment, then send it again.", links: "Please keep it to one link.", busy: "Too many notes at once. Please try again in a few minutes.", duplicate: "This note was already sent.", spam: "This note couldn't be accepted.", invalid: "This note couldn't be accepted." },
         kept: "Your note is saved in this browser only. It has not reached me yet: send it by email if you want me to read it.", notKept: "This browser could not save your note. Send it by email so it reaches me.", delivered: "Your note has reached me.", remove: "Remove this note"
       },
-      guestRetry: "Try again", guestRule: "I read every note before it appears here.", wallTitle: "Notes from visitors", wallDown: "The shared notes can't be loaded right now.", wallMore: "Show more",
-      privacy: "Privacy", privacyClose: "Close", privacyCount: "Count my visits",
+      guestRetry: "Try again", wallTitle: "Notes from visitors", wallDown: "The shared notes can't be loaded right now.", wallMore: "Show more",
+      privacy: "Privacy", privacyCount: "Count my visits",
       privacyStats: "This site counts visits anonymously so I can see which parts people enjoy. It records the time, the sections and projects opened, the type of device, browser and system, the country, the time zone and the website you came from.",
       privacyNever: "It uses no cookies and no fingerprinting, and it never stores your IP address, exact location, name or email. Visits are told apart by a scrambled code, made from your IP address and browser type, that changes every day and can't be traced back. Records are deleted after 24 months.",
       privacyNotes: "Guestbook notes are stored separately: the name you choose, your message, its topic, language and date. Only notes I approve are public. To have yours removed, email me.",
@@ -92,8 +92,8 @@
         refused: { empty: "اكتب بضع كلمات أولًا.", long: "الرسالة أطول من اللازم.", fast: "كان هذا سريعًا. انتظر لحظة ثم أرسلها مجددًا.", links: "يُسمح برابط واحد فقط.", busy: "وصلت رسائل كثيرة دفعة واحدة. حاول بعد بضع دقائق.", duplicate: "أُرسلت هذه الرسالة من قبل.", spam: "تعذّر قبول هذه الرسالة.", invalid: "تعذّر قبول هذه الرسالة." },
         kept: "رسالتك محفوظة في هذا المتصفح فقط ولم تصلني بعد. أرسلها بالبريد إذا أردت أن أقرأها.", notKept: "تعذّر حفظ رسالتك في هذا المتصفح. أرسلها بالبريد لتصلني.", delivered: "وصلتني رسالتك.", remove: "احذف هذه الرسالة"
       },
-      guestRetry: "إعادة المحاولة", guestRule: "أقرأ كل رسالة قبل أن تظهر هنا.", wallTitle: "رسائل الزوّار", wallDown: "تعذّر تحميل رسائل الزوّار الآن.", wallMore: "عرض المزيد",
-      privacy: "الخصوصية", privacyClose: "إغلاق", privacyCount: "احتساب زياراتي",
+      guestRetry: "إعادة المحاولة", wallTitle: "رسائل الزوّار", wallDown: "تعذّر تحميل رسائل الزوّار الآن.", wallMore: "عرض المزيد",
+      privacy: "الخصوصية", privacyCount: "احتساب زياراتي",
       privacyStats: "يحسب هذا الموقع الزيارات دون معرفة هوية الزائر، لأعرف ما الذي يعجب الناس فيه. يسجّل الوقت، والأقسام والمشاريع المفتوحة، ونوع الجهاز والمتصفح والنظام، والدولة، والمنطقة الزمنية، والموقع الذي أتيت منه.",
       privacyNever: "لا يستخدم ملفات تعريف الارتباط ولا بصمة الجهاز، ولا يحفظ عنوان IP أو موقعك الدقيق أو اسمك أو بريدك. تُميَّز الزيارات برمز مشفّر مشتق من عنوان IP ونوع المتصفح، يتغيّر كل يوم ولا يمكن تتبّعه، وتُحذف السجلات بعد 24 شهرًا.",
       privacyNotes: "تُحفظ رسائل سجل الزوّار بشكل منفصل: الاسم الذي تختاره، والرسالة، وموضوعها ولغتها وتاريخها. لا يظهر للعامة إلا ما أوافق عليه. لحذف رسالتك راسلني بالبريد.",
